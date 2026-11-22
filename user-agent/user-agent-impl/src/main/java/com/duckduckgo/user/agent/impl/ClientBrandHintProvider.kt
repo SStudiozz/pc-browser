@@ -200,7 +200,7 @@ class RealClientBrandHintProvider @Inject constructor(
             .setPlatformVersion("")
             .setFullVersion(metadata.fullVersion)
             .setModel("")
-            .setBitness("64")
+            .setBitness(64)
             .setArchitecture("x86")
             .setWow64(false)
             .setMobile(false)
