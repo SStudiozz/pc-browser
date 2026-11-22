@@ -193,15 +193,17 @@ class RealClientBrandHintProvider @Inject constructor(
         logcat(INFO) { "ClientBrandHintProvider: original Brand List ${metadata.brandVersionList}" }
         logcat(INFO) { "ClientBrandHintProvider: updated Brand List $finalBrandList" }
 
+        // Keep high-entropy hints consistent with P.C. Browser's desktop UA. WebView otherwise
+        // exposes the Android platform through Client Hints even when the UA string is desktop.
         val ua = UserAgentMetadata.Builder()
-            .setPlatform(metadata.platform)
-            .setPlatformVersion(metadata.platformVersion)
+            .setPlatform("Linux")
+            .setPlatformVersion("")
             .setFullVersion(metadata.fullVersion)
-            .setModel(metadata.model)
-            .setBitness(metadata.bitness)
-            .setArchitecture(metadata.architecture)
-            .setWow64(metadata.isWow64)
-            .setMobile(metadata.isMobile)
+            .setModel("")
+            .setBitness("64")
+            .setArchitecture("x86")
+            .setWow64(false)
+            .setMobile(false)
             .setBrandVersionList(finalBrandList)
             .build()
         WebSettingsCompat.setUserAgentMetadata(settings, ua)

@@ -2732,6 +2732,13 @@ class BrowserTabFragment :
         viewModel.resetErrors()
     }
 
+    fun goForward() {
+        webView?.takeIf { it.canGoForward() }?.let {
+            webViewClient.onUserInitiatedLoad()
+            it.goForward()
+        }
+    }
+
     fun dismissBrowserMenu() {
         bottomSheetMenu?.dismiss()
     }
@@ -4329,10 +4336,13 @@ class BrowserTabFragment :
             it.settings.apply {
                 clientBrandHintProvider.setDefault(this)
                 webViewClient.clientProvider = clientBrandHintProvider
-                userAgentString = userAgentProvider.userAgent()
+                // P.C. Browser is a landscape desktop-style browser. Keep the existing
+                // provider so privacy and compatibility rules remain centralized.
+                userAgentString = userAgentProvider.userAgent(isDesktop = true)
                 javaScriptEnabled = true
                 domStorageEnabled = true
-                loadWithOverviewMode = true
+                // Avoid forcing a mobile-style fit-to-screen scale.
+                loadWithOverviewMode = false
                 useWideViewPort = true
                 builtInZoomControls = true
                 displayZoomControls = false

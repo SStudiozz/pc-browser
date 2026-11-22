@@ -360,6 +360,7 @@
             android:exported="true"
             android:label="@string/appDescription"
             android:launchMode="singleTask"
+            android:screenOrientation="landscape"
             android:windowSoftInputMode="adjustResize|stateHidden" />
 
         <activity

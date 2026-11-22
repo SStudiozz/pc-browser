@@ -2200,6 +2200,18 @@ open class BrowserActivity : DuckDuckGoActivity() {
         binding.bottomMockupToolbar.browserMenuImageView.setImageResource(mockupBrowserMenuIcon)
         binding.navigationBarMockup.browserMenuImageView.setImageResource(mockupBrowserMenuIcon)
 
+        // P.C. Browser keeps all primary controls in one thin top toolbar. The actions delegate
+        // to the existing tab/browser infrastructure instead of duplicating navigation logic.
+        binding.topMockupToolbar.pcBack.setOnClickListener { currentTab?.onBackPressed() }
+        binding.topMockupToolbar.pcForward.setOnClickListener { currentTab?.goForward() }
+        binding.topMockupToolbar.pcReload.setOnClickListener { currentTab?.refresh() }
+        binding.topMockupToolbar.pcNewTab.setOnClickListener { launchNewTab() }
+        binding.topMockupToolbar.tabsMenu.setOnClickListener {
+            globalActivityStarter.start(this, TabSwitcherScreenWithParams(currentBrowserMode))
+        }
+        binding.topMockupToolbar.browserMenu.setOnClickListener { launchSettings() }
+        binding.bottomMockupToolbar.appBarLayoutMockup.gone()
+
         when (settingsDataStore.omnibarType) {
             OmnibarType.SINGLE_TOP, OmnibarType.SPLIT -> {
                 binding.bottomMockupToolbar.appBarLayoutMockup.gone()

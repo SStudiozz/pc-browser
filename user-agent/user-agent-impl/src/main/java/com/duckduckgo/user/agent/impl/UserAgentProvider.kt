@@ -145,8 +145,10 @@ class RealUserAgentProvider @Inject constructor(
         const val mobilePrefix = "Mozilla/5.0 (Linux; Android 10; K)"
         val fallbackMobilePrefix = "Mozilla/5.0 (Linux; Android ${Build.VERSION.RELEASE})"
 
-        val desktopPrefix = "Mozilla/5.0 (X11; Linux ${System.getProperty("os.arch")})".replace("aarch64", "x86_64")
-        val fallbackDesktopPrefix = "Mozilla/5.0 (X11; Linux ${System.getProperty("os.arch")})"
+        // The Android device architecture must not leak into the website identity. P.C. Browser
+        // presents a stable Linux x86_64 desktop identity regardless of the phone's CPU ABI.
+        const val desktopPrefix = "Mozilla/5.0 (X11; Linux x86_64)"
+        const val fallbackDesktopPrefix = "Mozilla/5.0 (X11; Linux x86_64)"
 
         val fallbackDefaultUA = "$fallbackMobilePrefix AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/96.0.4664.104 Mobile Safari/537.36"
 
@@ -172,7 +174,8 @@ class RealUserAgentProvider @Inject constructor(
             else -> if (isDesktop || shouldUseDesktopAgent) baseDesktopAgent else baseAgent
         }.let { if (useLegacy) it else it.replace(AgentRegex.version, "") }
 
-        var userAgent = if (useLegacy) {
+        val useDesktopIdentity = isDesktop || shouldUseDesktopAgent
+        var userAgent = if (useLegacy && !useDesktopIdentity) {
             concatWithSpaces(prefix, applicationComponent, safariComponent)
         } else {
             concatWithSpaces(prefix, null, safariComponent)

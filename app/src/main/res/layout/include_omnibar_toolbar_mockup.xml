@@ -1,173 +1,140 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<!--
-  ~ Copyright (c) 2025 DuckDuckGo
-  ~
-  ~ Licensed under the Apache License, Version 2.0 (the "License");
-  ~ you may not use this file except in compliance with the License.
-  ~ You may obtain a copy of the License at
-  ~
-  ~     http://www.apache.org/licenses/LICENSE-2.0
-  ~
-  ~ Unless required by applicable law or agreed to in writing, software
-  ~ distributed under the License is distributed on an "AS IS" BASIS,
-  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-  ~ See the License for the specific language governing permissions and
-  ~ limitations under the License.
-  -->
-
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/appBarLayoutMockup"
     android:layout_width="match_parent"
-    android:layout_height="?attr/actionBarSize"
-    android:background="?daxColorToolbar"
-    android:clipChildren="false">
+    android:layout_height="40dp"
+    android:background="#101827"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="4dp"
+    android:paddingEnd="4dp">
+
+    <TextView
+        android:id="@+id/pcBack"
+        android:layout_width="32dp"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:text="‹"
+        android:textColor="#d7e3f4"
+        android:textSize="26sp"
+        android:contentDescription="Back" />
+
+    <TextView
+        android:id="@+id/pcForward"
+        android:layout_width="32dp"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:text="›"
+        android:textColor="#d7e3f4"
+        android:textSize="26sp"
+        android:contentDescription="Forward" />
+
+    <TextView
+        android:id="@+id/pcReload"
+        android:layout_width="32dp"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:text="↻"
+        android:textColor="#d7e3f4"
+        android:textSize="21sp"
+        android:contentDescription="Reload" />
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/mockOmniBarContainerShadow"
-        app:cardCornerRadius="@dimen/largeShapeCornerRadius"
         android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_marginStart="@dimen/omnibarCardMarginHorizontal"
-        android:layout_marginEnd="@dimen/omnibarCardMarginEnd"
-        android:layout_marginTop="@dimen/omnibarCardMarginTop"
-        android:layout_marginBottom="@dimen/omnibarCardMarginBottom"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/iconsContainer"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
+        android:layout_height="32dp"
+        android:layout_weight="1"
+        app:cardCornerRadius="6dp"
+        app:cardElevation="0dp"
+        xmlns:app="http://schemas.android.com/apk/res-auto">
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/omniBarContainerMockup"
-            style="@style/Widget.DuckDuckGo.OmnibarCardView"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            app:cardBackgroundColor="#1d2a3d"
+            app:cardCornerRadius="6dp"
             app:cardElevation="0dp">
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
-
                 <ImageView
                     android:id="@+id/searchIconMockup"
-                    android:layout_width="wrap_content"
+                    android:layout_width="28dp"
                     android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:importantForAccessibility="no"
-                    android:paddingVertical="6dp"
-                    android:paddingStart="10dp"
-                    android:paddingEnd="8dp"
+                    android:padding="7dp"
                     android:src="@drawable/ic_find_search_small_24" />
-
                 <com.duckduckgo.common.ui.view.text.DaxTextView
                     android:id="@+id/omnibarTextInputMockup"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:gravity="start|center"
+                    android:gravity="center_vertical"
                     android:maxLines="1"
-                    android:paddingEnd="8dp"
-                    android:text="@string/search"
-                    android:textColor="?attr/daxColorSecondaryText" />
-
+                    android:text="Search or type URL"
+                    android:textColor="#9db1c9"
+                    android:textSize="13sp" />
                 <ImageView
                     android:id="@+id/aiChatIconMockup"
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:importantForAccessibility="no"
-                    android:paddingVertical="6dp"
-                    android:paddingHorizontal="10dp"
-                    android:src="@drawable/ic_ai_chat_24" />
-
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:visibility="gone" />
             </LinearLayout>
-
         </com.google.android.material.card.MaterialCardView>
-
     </com.google.android.material.card.MaterialCardView>
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/iconsContainer"
-        android:layout_width="wrap_content"
-        android:layout_height="@dimen/toolbarIcon"
-        android:layout_marginTop="@dimen/omnibarCardMarginTop"
-        android:layout_marginBottom="@dimen/omnibarCardMarginBottom"
-        android:layout_marginEnd="@dimen/keyline_1"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@id/mockOmniBarContainerShadow"
-        app:layout_constraintTop_toTopOf="parent">
+    <TextView
+        android:id="@+id/pcNewTab"
+        android:layout_width="32dp"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:text="+"
+        android:textColor="#d7e3f4"
+        android:textSize="22sp"
+        android:contentDescription="New tab" />
 
-        <com.duckduckgo.browser.ui.tabs.NewTabSwitcherButton
-            android:id="@+id/tabsMenu"
-            android:layout_width="@dimen/toolbarIcon"
-            android:layout_height="@dimen/toolbarIcon"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/browserMenu"
-            app:layout_constraintStart_toEndOf="@id/fireIconMenu"
-            app:layout_constraintTop_toTopOf="parent" />
+    <TextView
+        android:id="@+id/tabsMenu"
+        android:layout_width="38dp"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:text="▣"
+        android:textColor="#d7e3f4"
+        android:textSize="18sp"
+        android:contentDescription="Tabs" />
 
-        <FrameLayout
-            android:id="@+id/browserMenu"
-            android:layout_width="@dimen/toolbarIcon"
-            android:layout_height="@dimen/toolbarIcon"
-            android:background="@drawable/selectable_item_rounded_corner_background"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@id/tabsMenu"
-            app:layout_constraintTop_toTopOf="parent">
-
-            <ImageView
-                android:id="@+id/browserMenuImageView"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:contentDescription="@string/browserPopupMenu"
-                android:scaleType="center"
-                android:src="@drawable/ic_menu_vertical_24" />
-
-
-            <View
-                android:id="@+id/browserMenuHighlight"
-                android:layout_width="7dp"
-                android:layout_height="7dp"
-                android:layout_gravity="end"
-                android:layout_margin="@dimen/keyline_2"
-                android:background="@drawable/ic_dot_indicator_7"
-                android:visibility="gone" />
-
-        </FrameLayout>
-
-        <FrameLayout
-            android:id="@+id/fireIconMenu"
-            android:layout_width="@dimen/toolbarIcon"
-            android:layout_height="@dimen/toolbarIcon"
-            android:background="@drawable/selectable_item_rounded_corner_background"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/tabsMenu"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
-
-            <ImageView
-                android:id="@+id/fireIconImageView"
-                android:layout_width="@dimen/bottomNavIcon"
-                android:layout_height="@dimen/bottomNavIcon"
-                android:layout_gravity="center"
-                android:contentDescription="@string/fireMenu"
-                android:scaleType="center"
-                android:src="@drawable/ic_fire_24" />
-        </FrameLayout>
-
-        <Space
-            android:layout_width="@dimen/omnibarCardExtendedMarginEnd"
+    <FrameLayout
+        android:id="@+id/browserMenu"
+        android:layout_width="32dp"
+        android:layout_height="match_parent">
+        <ImageView
+            android:id="@+id/browserMenuImageView"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            android:padding="7dp"
+            android:src="@drawable/ic_menu_vertical_24"
+            android:contentDescription="Menu" />
+        <View
+            android:id="@+id/browserMenuHighlight"
+            android:layout_width="1dp"
+            android:layout_height="1dp"
+            android:visibility="gone" />
+    </FrameLayout>
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <FrameLayout
+        android:id="@+id/iconsContainer"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+    <FrameLayout
+        android:id="@+id/fireIconMenu"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone">
+        <ImageView
+            android:id="@+id/fireIconImageView"
+            android:layout_width="0dp"
+            android:layout_height="0dp" />
+    </FrameLayout>
+</LinearLayout>

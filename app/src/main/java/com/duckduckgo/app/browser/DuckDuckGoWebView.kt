@@ -18,6 +18,8 @@ package com.duckduckgo.app.browser
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.os.Message
 import android.print.PrintDocumentAdapter
 import android.util.AttributeSet
@@ -93,6 +95,20 @@ class DuckDuckGoWebView :
     private var isDestroyed: Boolean = false
     private var isSafeWebViewEnabled: Boolean = true
     private var stripImeInsetsEnabled: Boolean = false
+
+    // Drawn inside the browser window rather than as an Android system overlay.
+    private var pcCursorX = -1f
+    private var pcCursorY = -1f
+    private var pcCursorVisible = false
+    private val pcCursorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xff22d3ee.toInt()
+        style = Paint.Style.STROKE
+        strokeWidth = 2f * resources.displayMetrics.density
+    }
+    private val pcCursorFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xdd0f172a.toInt()
+        style = Paint.Style.FILL
+    }
 
     @Inject
     lateinit var dispatcherProvider: DispatcherProvider
@@ -314,8 +330,38 @@ class DuckDuckGoWebView :
         outAttrs.imeOptions = outAttrs.imeOptions or IME_FLAG_NO_PERSONALIZED_LEARNING
     }
 
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        if (!pcCursorVisible || pcCursorX < 0f || pcCursorY < 0f) return
+
+        val radius = 9f * resources.displayMetrics.density
+        canvas.drawCircle(pcCursorX, pcCursorY, radius, pcCursorFillPaint)
+        canvas.drawCircle(pcCursorX, pcCursorY, radius, pcCursorPaint)
+        canvas.drawLine(pcCursorX - radius - 5f, pcCursorY, pcCursorX + radius + 5f, pcCursorY, pcCursorPaint)
+        canvas.drawLine(pcCursorX, pcCursorY - radius - 5f, pcCursorX, pcCursorY + radius + 5f, pcCursorPaint)
+    }
+
+    private fun updatePcCursor(event: MotionEvent) {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN,
+            MotionEvent.ACTION_MOVE,
+            MotionEvent.ACTION_POINTER_DOWN,
+            -> {
+                pcCursorX = event.x.coerceIn(0f, width.toFloat())
+                pcCursorY = event.y.coerceIn(0f, height.toFloat())
+                pcCursorVisible = true
+                invalidate()
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                pcCursorVisible = false
+                invalidate()
+            }
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(ev: MotionEvent): Boolean {
+        updatePcCursor(ev)
         parent.requestDisallowInterceptTouchEvent(true)
 
         val returnValue: Boolean
