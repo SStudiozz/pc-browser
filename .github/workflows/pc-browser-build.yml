@@ -9,7 +9,7 @@ name: P.C. Browser Android build
 
 concurrency:
   group: pc-browser-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
