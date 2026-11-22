@@ -1,6 +1,6 @@
 name: P.C. Browser Android build
 
-on:
+"on":
   workflow_dispatch:
   push:
     branches:
