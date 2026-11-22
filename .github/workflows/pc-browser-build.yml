@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-debug-apk:
@@ -54,10 +54,13 @@ jobs:
           find app/build/outputs/apk -type f -name '*internal-debug.apk' -print -exec cp '{}' artifacts/pc-browser-internal-debug.apk \;
           test -s artifacts/pc-browser-internal-debug.apk
 
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: pc-browser-internal-debug
-          path: artifacts/pc-browser-internal-debug.apk
-          if-no-files-found: error
-          retention-days: 14
+      - name: Publish debug APK as a private release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="pc-browser-build-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" artifacts/pc-browser-internal-debug.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "P.C. Browser build ${GITHUB_RUN_NUMBER}" \
+            --notes "Internal debug APK built from ${GITHUB_SHA}." \
+            --target "$GITHUB_SHA"
