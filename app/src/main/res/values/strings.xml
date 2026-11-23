@@ -972,7 +972,7 @@
     <string name="input_screen_user_pref_with_ai_updated">Toggle between\nSearch and AI chat</string>
 
     <!-- New Address Bar Picker -->
-    <string name="newAddressBarPickerP.C. Browser" translatable="false">P.C. Browser</string>
+    <string name="newAddressBarPickerPcBrowser" translatable="false">P.C. Browser</string>
     <string name="newAddressBarPickerConfirm">Confirm</string>
 
     <!-- App feedback -->
