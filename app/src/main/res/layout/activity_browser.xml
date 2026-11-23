@@ -25,7 +25,7 @@
     <include
         android:id="@+id/topMockupToolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
+        android:layout_height="34dp"
         android:layout_alignParentTop="true"
         layout="@layout/include_omnibar_toolbar_mockup" />
 
@@ -59,6 +59,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
+        android:visibility="gone"
         layout="@layout/include_omnibar_toolbar_mockup_bottom" />
 
     <include

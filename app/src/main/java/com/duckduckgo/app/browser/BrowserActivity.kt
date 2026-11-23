@@ -2212,50 +2212,22 @@ open class BrowserActivity : DuckDuckGoActivity() {
         binding.topMockupToolbar.browserMenu.setOnClickListener { launchSettings() }
         binding.bottomMockupToolbar.appBarLayoutMockup.gone()
 
-        when (settingsDataStore.omnibarType) {
-            OmnibarType.SINGLE_TOP, OmnibarType.SPLIT -> {
-                binding.bottomMockupToolbar.appBarLayoutMockup.gone()
-                omnibarToolbarMockupBinding = binding.topMockupToolbar
-                applyAddressBarRebrandRadius(
-                    isAddressBarRebrandEnabled,
-                    rebrandInputRadius,
-                    legacyInputRadius,
-                    omnibarToolbarMockupBinding.mockOmniBarContainerShadow,
-                    omnibarToolbarMockupBinding.omniBarContainerMockup,
-                )
-
-                if (!duckAiFeatureState.showOmnibarShortcutOnNtpAndOnFocus.value) {
-                    omnibarToolbarMockupBinding.aiChatIconMockup.isVisible = false
-                }
-
-                omnibarToolbarMockupBinding.mockOmniBarContainerShadow.addBottomShadow()
-
-                if (settingsDataStore.omnibarType == OmnibarType.SPLIT) {
-                    binding.topMockupToolbar.tabsMenu.gone()
-                    binding.topMockupToolbar.browserMenu.gone()
-                    binding.topMockupToolbar.fireIconMenu.gone()
-                    binding.navigationBarMockup.root.show()
-                }
-            }
-
-            OmnibarType.SINGLE_BOTTOM -> {
-                binding.topMockupToolbar.appBarLayoutMockup.gone()
-                omnibarToolbarMockupBottomBinding = binding.bottomMockupToolbar
-                applyAddressBarRebrandRadius(
-                    isAddressBarRebrandEnabled,
-                    rebrandInputRadius,
-                    legacyInputRadius,
-                    omnibarToolbarMockupBottomBinding.mockOmniBarContainerShadow,
-                    omnibarToolbarMockupBottomBinding.omniBarContainerMockup,
-                )
-
-                if (!duckAiFeatureState.showOmnibarShortcutOnNtpAndOnFocus.value) {
-                    omnibarToolbarMockupBottomBinding.aiChatIconMockup.isVisible = false
-                }
-
-                omnibarToolbarMockupBottomBinding.mockOmniBarContainerShadow.addBottomShadow()
-            }
-        }
+        // P.C. Browser always uses the compact desktop toolbar at the top. Do not let the
+        // upstream omnibar placement preference move it to the bottom or restore the split
+        // navigation bar, both of which waste viewport space and expose unrelated controls.
+        binding.topMockupToolbar.appBarLayoutMockup.visibility = View.VISIBLE
+        binding.bottomMockupToolbar.appBarLayoutMockup.gone()
+        binding.navigationBarMockup.root.gone()
+        omnibarToolbarMockupBinding = binding.topMockupToolbar
+        applyAddressBarRebrandRadius(
+            isAddressBarRebrandEnabled,
+            rebrandInputRadius,
+            legacyInputRadius,
+            omnibarToolbarMockupBinding.mockOmniBarContainerShadow,
+            omnibarToolbarMockupBinding.omniBarContainerMockup,
+        )
+        omnibarToolbarMockupBinding.aiChatIconMockup.isVisible = false
+        omnibarToolbarMockupBinding.mockOmniBarContainerShadow.addBottomShadow()
     }
 
     private fun checkForLanscapeOrientation() {

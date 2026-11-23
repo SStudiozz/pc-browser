@@ -20,11 +20,14 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.os.Message
+import android.os.SystemClock
 import android.print.PrintDocumentAdapter
 import android.util.AttributeSet
 import android.util.SparseArray
 import android.view.ActionMode
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.view.WindowInsets
@@ -100,13 +103,25 @@ class DuckDuckGoWebView :
     private var pcCursorX = -1f
     private var pcCursorY = -1f
     private var pcCursorVisible = false
-    private val pcCursorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xff22d3ee.toInt()
-        style = Paint.Style.STROKE
-        strokeWidth = 2f * resources.displayMetrics.density
+    private var pcPointerDown = false
+    private var pcDirectGesture = false
+    private var pcMoved = false
+    private var pcDownX = 0f
+    private var pcDownY = 0f
+    private val pcTouchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private val pcHoldDelayMs = 1_000L
+    private val pcHoldRunnable = Runnable {
+        if (!pcDirectGesture && !pcMoved && pcCursorVisible) {
+            pcPointerDown = true
+            dispatchVirtualEvent(MotionEvent.ACTION_DOWN, pcCursorX, pcCursorY)
+        }
+    }
+    private val pcCursorOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xff0f172a.toInt()
+        style = Paint.Style.FILL
     }
     private val pcCursorFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xdd0f172a.toInt()
+        color = 0xfff8fafc.toInt()
         style = Paint.Style.FILL
     }
 
@@ -334,11 +349,21 @@ class DuckDuckGoWebView :
         super.onDraw(canvas)
         if (!pcCursorVisible || pcCursorX < 0f || pcCursorY < 0f) return
 
-        val radius = 9f * resources.displayMetrics.density
-        canvas.drawCircle(pcCursorX, pcCursorY, radius, pcCursorFillPaint)
-        canvas.drawCircle(pcCursorX, pcCursorY, radius, pcCursorPaint)
-        canvas.drawLine(pcCursorX - radius - 5f, pcCursorY, pcCursorX + radius + 5f, pcCursorY, pcCursorPaint)
-        canvas.drawLine(pcCursorX, pcCursorY - radius - 5f, pcCursorX, pcCursorY + radius + 5f, pcCursorPaint)
+        val density = resources.displayMetrics.density
+        val pointer = Path().apply {
+            moveTo(pcCursorX, pcCursorY)
+            lineTo(pcCursorX, pcCursorY + 22f * density)
+            lineTo(pcCursorX + 6f * density, pcCursorY + 17f * density)
+            lineTo(pcCursorX + 12f * density, pcCursorY + 29f * density)
+            lineTo(pcCursorX + 17f * density, pcCursorY + 26f * density)
+            lineTo(pcCursorX + 11f * density, pcCursorY + 14f * density)
+            lineTo(pcCursorX + 20f * density, pcCursorY + 14f * density)
+            close()
+        }
+        canvas.drawPath(pointer, pcCursorOutlinePaint)
+        val inset = 1.5f * density
+        pointer.offset(inset, inset)
+        canvas.drawPath(pointer, pcCursorFillPaint)
     }
 
     private fun updatePcCursor(event: MotionEvent) {
@@ -352,17 +377,98 @@ class DuckDuckGoWebView :
                 pcCursorVisible = true
                 invalidate()
             }
-            MotionEvent.ACTION_CANCEL -> {
-                pcCursorVisible = false
-                invalidate()
-            }
         }
+    }
+
+    private fun dispatchVirtualEvent(action: Int, x: Float, y: Float, source: MotionEvent? = null) {
+        val now = SystemClock.uptimeMillis()
+        val event = MotionEvent.obtain(
+            source?.downTime ?: now,
+            now,
+            action,
+            x,
+            y,
+            source?.metaState ?: 0,
+        )
+        event.source = source?.source ?: InputDevice.SOURCE_TOUCHSCREEN
+        super.onTouchEvent(event)
+        event.recycle()
     }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(ev: MotionEvent): Boolean {
         updatePcCursor(ev)
         parent.requestDisallowInterceptTouchEvent(true)
+
+        // P.C. Browser uses one finger as a virtual mouse. Do not pass its movement to WebView,
+        // otherwise WebView interprets the cursor movement as page scrolling. A two-finger
+        // gesture is deliberately passed through so users retain native WebView scrolling and
+        // pinch zoom.
+        if (!pcDirectGesture && !pcPointerDown) {
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    pcDownX = ev.x
+                    pcDownY = ev.y
+                    pcMoved = false
+                    pcDirectGesture = false
+                    removeCallbacks(pcHoldRunnable)
+                    postDelayed(pcHoldRunnable, pcHoldDelayMs)
+                    return true
+                }
+
+                MotionEvent.ACTION_MOVE -> {
+                    if (kotlin.math.hypot((ev.x - pcDownX).toDouble(), (ev.y - pcDownY).toDouble()) > pcTouchSlop) {
+                        pcMoved = true
+                        removeCallbacks(pcHoldRunnable)
+                    }
+                    return true
+                }
+
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    removeCallbacks(pcHoldRunnable)
+                    pcDirectGesture = true
+                    // Reconstruct the first down event because it was held back while deciding
+                    // whether this is a cursor gesture or a native multi-touch gesture.
+                    dispatchVirtualEvent(MotionEvent.ACTION_DOWN, pcDownX, pcDownY, ev)
+                    super.onTouchEvent(ev)
+                    return true
+                }
+
+                MotionEvent.ACTION_UP -> {
+                    removeCallbacks(pcHoldRunnable)
+                    if (!pcMoved) {
+                        dispatchVirtualEvent(MotionEvent.ACTION_DOWN, pcDownX, pcDownY, ev)
+                        dispatchVirtualEvent(MotionEvent.ACTION_UP, pcDownX, pcDownY, ev)
+                    }
+                    invalidate()
+                    return true
+                }
+
+                MotionEvent.ACTION_CANCEL -> {
+                    removeCallbacks(pcHoldRunnable)
+                    invalidate()
+                    return true
+                }
+            }
+        }
+
+        if (pcDirectGesture) {
+            val handled = super.onTouchEvent(ev)
+            if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+                pcDirectGesture = false
+                pcMoved = false
+            }
+            return handled
+        }
+
+        if (pcPointerDown) {
+            val handled = super.onTouchEvent(ev)
+            if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+                pcPointerDown = false
+                pcMoved = false
+            }
+            return handled
+        }
 
         val returnValue: Boolean
 
