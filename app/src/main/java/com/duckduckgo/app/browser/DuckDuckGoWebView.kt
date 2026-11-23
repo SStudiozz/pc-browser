@@ -108,6 +108,8 @@ class DuckDuckGoWebView :
     private var pcMoved = false
     private var pcDownX = 0f
     private var pcDownY = 0f
+    private var pcLastFingerX = 0f
+    private var pcLastFingerY = 0f
     private val pcTouchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val pcHoldDelayMs = 1_000L
     private val pcHoldRunnable = Runnable {
@@ -350,14 +352,15 @@ class DuckDuckGoWebView :
         if (!pcCursorVisible || pcCursorX < 0f || pcCursorY < 0f) return
 
         val density = resources.displayMetrics.density
+        val s = 0.65f * density
         val pointer = Path().apply {
             moveTo(pcCursorX, pcCursorY)
-            lineTo(pcCursorX, pcCursorY + 22f * density)
-            lineTo(pcCursorX + 6f * density, pcCursorY + 17f * density)
-            lineTo(pcCursorX + 12f * density, pcCursorY + 29f * density)
-            lineTo(pcCursorX + 17f * density, pcCursorY + 26f * density)
-            lineTo(pcCursorX + 11f * density, pcCursorY + 14f * density)
-            lineTo(pcCursorX + 20f * density, pcCursorY + 14f * density)
+            lineTo(pcCursorX, pcCursorY + 22f * s)
+            lineTo(pcCursorX + 6f * s, pcCursorY + 17f * s)
+            lineTo(pcCursorX + 12f * s, pcCursorY + 29f * s)
+            lineTo(pcCursorX + 17f * s, pcCursorY + 26f * s)
+            lineTo(pcCursorX + 11f * s, pcCursorY + 14f * s)
+            lineTo(pcCursorX + 20f * s, pcCursorY + 14f * s)
             close()
         }
         canvas.drawPath(pointer, pcCursorOutlinePaint)
@@ -368,12 +371,27 @@ class DuckDuckGoWebView :
 
     private fun updatePcCursor(event: MotionEvent) {
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN,
-            MotionEvent.ACTION_MOVE,
-            MotionEvent.ACTION_POINTER_DOWN,
-            -> {
-                pcCursorX = event.x.coerceIn(0f, width.toFloat())
-                pcCursorY = event.y.coerceIn(0f, height.toFloat())
+            MotionEvent.ACTION_DOWN -> {
+                // A tap never teleports the mouse. The first touch creates the pointer at the
+                // centre of the page; subsequent touches operate like a trackpad and move it
+                // only by the distance the finger is dragged.
+                if (!pcCursorVisible) {
+                    pcCursorX = width / 2f
+                    pcCursorY = height / 2f
+                    pcCursorVisible = true
+                }
+                pcLastFingerX = event.x
+                pcLastFingerY = event.y
+                invalidate()
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (!pcCursorVisible) return
+                val dx = event.x - pcLastFingerX
+                val dy = event.y - pcLastFingerY
+                pcCursorX = (pcCursorX + dx * 1.35f).coerceIn(0f, width.toFloat())
+                pcCursorY = (pcCursorY + dy * 1.35f).coerceIn(0f, height.toFloat())
+                pcLastFingerX = event.x
+                pcLastFingerY = event.y
                 pcCursorVisible = true
                 invalidate()
             }
@@ -462,12 +480,18 @@ class DuckDuckGoWebView :
         }
 
         if (pcPointerDown) {
-            val handled = super.onTouchEvent(ev)
+            val action = when (ev.actionMasked) {
+                MotionEvent.ACTION_MOVE -> MotionEvent.ACTION_MOVE
+                MotionEvent.ACTION_UP -> MotionEvent.ACTION_UP
+                MotionEvent.ACTION_CANCEL -> MotionEvent.ACTION_CANCEL
+                else -> ev.actionMasked
+            }
+            dispatchVirtualEvent(action, pcCursorX, pcCursorY, ev)
             if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
                 pcPointerDown = false
                 pcMoved = false
             }
-            return handled
+            return true
         }
 
         val returnValue: Boolean

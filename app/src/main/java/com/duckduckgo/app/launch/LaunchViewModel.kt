@@ -56,8 +56,9 @@ class LaunchViewModel @Inject constructor(
     fun start(intent: Intent) {
         viewModelScope.launch {
             seedTestScenario(intent)
-            waitForReferrerData()
-            showOnboardingOrHome()
+            // P.C. Browser is ready to browse immediately. The upstream introduction and
+            // default-browser setup are intentionally not part of this desktop-style fork.
+            command.value = Command.Home()
         }
     }
 

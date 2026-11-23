@@ -25,8 +25,9 @@
     <include
         android:id="@+id/topMockupToolbar"
         android:layout_width="match_parent"
-        android:layout_height="34dp"
+        android:layout_height="28dp"
         android:layout_alignParentTop="true"
+        android:elevation="8dp"
         layout="@layout/include_omnibar_toolbar_mockup" />
 
     <ImageView
