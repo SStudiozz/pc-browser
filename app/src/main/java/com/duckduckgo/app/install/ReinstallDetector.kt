@@ -243,20 +243,20 @@ class RealReinstallDetector @Inject constructor(
     // answer "reinstall" for a new install; if only the answer is saved, a later reinstall goes undetected, which is the lesser harm.
     private fun detectAndSaveWithDownloadsFolder(): CheckOutcome {
         val downloadsDirectory = getDownloadsDirectory()
-        val ddgDirectoryExists = downloadsDirectory.list()?.asList().orEmpty().contains(DDG_DOWNLOADS_DIRECTORY)
-        val saved = saveAppReinstallValue(ddgDirectoryExists, markerPending = !ddgDirectoryExists)
-        if (!ddgDirectoryExists && saved) {
+        val pcBrowserDirectoryExists = downloadsDirectory.list()?.asList().orEmpty().contains(PC_BROWSER_DOWNLOADS_DIRECTORY)
+        val saved = saveAppReinstallValue(pcBrowserDirectoryExists, markerPending = !pcBrowserDirectoryExists)
+        if (!pcBrowserDirectoryExists && saved) {
             appCoroutineScope.launch(dispatcherProvider.io()) { createDownloadsFolderIfPending() }
         }
-        if (ddgDirectoryExists) runCatching { reportFolderAge(File(downloadsDirectory, DDG_DOWNLOADS_DIRECTORY)) }
-        return CheckOutcome(ddgDirectoryExists, saved)
+        if (pcBrowserDirectoryExists) runCatching { reportFolderAge(File(downloadsDirectory, PC_BROWSER_DOWNLOADS_DIRECTORY)) }
+        return CheckOutcome(pcBrowserDirectoryExists, saved)
     }
 
     private suspend fun createDownloadsFolderIfPending() = writeMarkerOnceLaunchIsVisible(
         isPending = ::canCreateDownloadsFolder,
         write = {
-            createNewDirectory(DDG_DOWNLOADS_DIRECTORY)
-            if (File(getDownloadsDirectory(), DDG_DOWNLOADS_DIRECTORY).exists()) {
+            createNewDirectory(PC_BROWSER_DOWNLOADS_DIRECTORY)
+            if (File(getDownloadsDirectory(), PC_BROWSER_DOWNLOADS_DIRECTORY).exists()) {
                 runCatching { preferences.edit(commit = true) { remove(REINSTALL_MARKER_PENDING_KEY) } }
             }
         },
@@ -343,7 +343,8 @@ class RealReinstallDetector @Inject constructor(
         private const val PARAM_DURATION = "duration"
         private const val PARAM_AGE = "age"
         private const val PARAM_INSTALLER = "installer"
-        private const val DDG_DOWNLOADS_DIRECTORY = "DuckDuckGo"
+        // User-facing reinstall marker folder; keep it branded for this fork.
+        private const val PC_BROWSER_DOWNLOADS_DIRECTORY = "P.C. Browser"
         private const val GALAXY_STORE_PACKAGE = "com.sec.android.app.samsungapps"
         private const val PLAY_STORE_PACKAGE = "com.android.vending"
 
