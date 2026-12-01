@@ -28,7 +28,9 @@ import android.util.AttributeSet
 import android.util.SparseArray
 import android.view.ActionMode
 import android.view.InputDevice
+import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowInsets
 import android.view.autofill.AutofillValue
@@ -74,6 +76,12 @@ import javax.inject.Inject
 class DuckDuckGoWebView :
     WebView,
     NestedScrollingChild3 {
+    enum class InputMode { MOUSE, CONTROLLER, AUTO }
+
+    private val pcSettingsName = "pc_browser_settings"
+    private var pcInputMode = InputMode.MOUSE
+    private var pcControllerActive = false
+    private var pcPageSupportsGamepad = false
     private var lastClampedTopY: Boolean = true // when created we are always at the top
     private var contentAllowsSwipeToRefresh: Boolean = true
     private var enableSwipeRefreshCallback: ((Boolean) -> Unit)? = null
@@ -143,7 +151,13 @@ class DuckDuckGoWebView :
         attrs: AttributeSet?,
     ) : super(context, attrs) {
         isNestedScrollingEnabled = true
-        pcCursorScale = context.getSharedPreferences("pc_browser_settings", Context.MODE_PRIVATE)
+        setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        overScrollMode = View.OVER_SCROLL_NEVER
+        val preferences = context.getSharedPreferences(pcSettingsName, Context.MODE_PRIVATE)
+        pcInputMode = preferences.getString("input_mode", InputMode.MOUSE.name)
+            ?.let { runCatching { InputMode.valueOf(it) }.getOrDefault(InputMode.MOUSE) }
+            ?: InputMode.MOUSE
+        pcCursorScale = preferences
             .getFloat("cursor_scale", 0.52f)
     }
 
@@ -379,12 +393,134 @@ class DuckDuckGoWebView :
             pcCursorScale < 0.76f -> 0.88f
             else -> 0.52f
         }
-        context.getSharedPreferences("pc_browser_settings", Context.MODE_PRIVATE)
+        context.getSharedPreferences(pcSettingsName, Context.MODE_PRIVATE)
             .edit()
             .putFloat("cursor_scale", pcCursorScale)
             .apply()
         invalidate()
         return pcCursorScale
+    }
+
+    fun cycleInputMode(): InputMode {
+        pcInputMode = when (pcInputMode) {
+            InputMode.MOUSE -> InputMode.CONTROLLER
+            InputMode.CONTROLLER -> InputMode.AUTO
+            InputMode.AUTO -> InputMode.MOUSE
+        }
+        pcControllerActive = pcInputMode == InputMode.CONTROLLER
+        if (pcControllerActive) pcCursorVisible = false
+        context.getSharedPreferences(pcSettingsName, Context.MODE_PRIVATE)
+            .edit()
+            .putString("input_mode", pcInputMode.name)
+            .apply()
+        if (pcInputMode != InputMode.CONTROLLER) {
+            pcPointerDown = false
+            pcDirectGesture = false
+            removeCallbacks(pcHoldRunnable)
+        }
+        invalidate()
+        return pcInputMode
+    }
+
+    fun currentInputMode(): InputMode = pcInputMode
+
+    /** Called after navigation; Auto mode only enables controller handling on gamepad-capable pages. */
+    fun detectControllerSupport() {
+        evaluateJavascript(
+            "(typeof navigator.getGamepads === 'function' && navigator.getGamepads().length > 0).toString()",
+        ) { result ->
+            pcPageSupportsGamepad = result == "true" || result == "\"true\""
+        }
+    }
+
+    private fun controllerModeActive(): Boolean =
+        pcInputMode == InputMode.CONTROLLER ||
+            (pcInputMode == InputMode.AUTO && pcControllerActive)
+
+    private fun isControllerKey(event: KeyEvent): Boolean =
+        (event.source and (InputDevice.SOURCE_GAMEPAD or InputDevice.SOURCE_JOYSTICK)) != 0 ||
+            event.keyCode in setOf(
+                KeyEvent.KEYCODE_BUTTON_A,
+                KeyEvent.KEYCODE_BUTTON_B,
+                KeyEvent.KEYCODE_BUTTON_X,
+                KeyEvent.KEYCODE_BUTTON_Y,
+                KeyEvent.KEYCODE_BUTTON_L1,
+                KeyEvent.KEYCODE_BUTTON_R1,
+                KeyEvent.KEYCODE_BUTTON_START,
+                KeyEvent.KEYCODE_DPAD_UP,
+                KeyEvent.KEYCODE_DPAD_DOWN,
+                KeyEvent.KEYCODE_DPAD_LEFT,
+                KeyEvent.KEYCODE_DPAD_RIGHT,
+            )
+
+    private fun controllerFallbackKey(keyCode: Int): Int? = when (keyCode) {
+        KeyEvent.KEYCODE_BUTTON_A -> KeyEvent.KEYCODE_ENTER
+        KeyEvent.KEYCODE_BUTTON_B -> KeyEvent.KEYCODE_ESCAPE
+        KeyEvent.KEYCODE_BUTTON_X -> KeyEvent.KEYCODE_SPACE
+        KeyEvent.KEYCODE_BUTTON_Y -> KeyEvent.KEYCODE_TAB
+        KeyEvent.KEYCODE_BUTTON_L1 -> KeyEvent.KEYCODE_PAGE_UP
+        KeyEvent.KEYCODE_BUTTON_R1 -> KeyEvent.KEYCODE_PAGE_DOWN
+        KeyEvent.KEYCODE_BUTTON_START -> KeyEvent.KEYCODE_ESCAPE
+        KeyEvent.KEYCODE_DPAD_UP -> KeyEvent.KEYCODE_DPAD_UP
+        KeyEvent.KEYCODE_DPAD_DOWN -> KeyEvent.KEYCODE_DPAD_DOWN
+        KeyEvent.KEYCODE_DPAD_LEFT -> KeyEvent.KEYCODE_DPAD_LEFT
+        KeyEvent.KEYCODE_DPAD_RIGHT -> KeyEvent.KEYCODE_DPAD_RIGHT
+        else -> null
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (isControllerKey(event) && (pcInputMode == InputMode.CONTROLLER || pcInputMode == InputMode.AUTO)) {
+            pcControllerActive = true
+            pcCursorVisible = false
+            controllerFallbackKey(keyCode)?.let { mapped ->
+                val mappedEvent = KeyEvent(
+                    event.downTime,
+                    event.eventTime,
+                    KeyEvent.ACTION_DOWN,
+                    mapped,
+                    event.repeatCount,
+                    event.metaState,
+                    event.deviceId,
+                    event.scanCode,
+                    event.flags,
+                    event.source,
+                )
+                return super.onKeyDown(mapped, mappedEvent)
+            }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (isControllerKey(event) && (pcInputMode == InputMode.CONTROLLER || pcInputMode == InputMode.AUTO)) {
+            controllerFallbackKey(keyCode)?.let { mapped ->
+                val mappedEvent = KeyEvent(
+                    event.downTime,
+                    event.eventTime,
+                    KeyEvent.ACTION_UP,
+                    mapped,
+                    event.repeatCount,
+                    event.metaState,
+                    event.deviceId,
+                    event.scanCode,
+                    event.flags,
+                    event.source,
+                )
+                return super.onKeyUp(mapped, mappedEvent)
+            }
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+
+    override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+        if ((event.source and (InputDevice.SOURCE_GAMEPAD or InputDevice.SOURCE_JOYSTICK)) != 0) {
+            if (pcInputMode == InputMode.AUTO || pcInputMode == InputMode.CONTROLLER) {
+                pcControllerActive = true
+                pcCursorVisible = false
+                invalidate()
+            }
+        }
+        return super.onGenericMotionEvent(event)
     }
 
     private fun updatePcCursor(event: MotionEvent) {
@@ -435,6 +571,16 @@ class DuckDuckGoWebView :
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(ev: MotionEvent): Boolean {
+        if (pcInputMode == InputMode.AUTO && ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            // Touch input is the explicit signal to return from a controller-capable page to mouse mode.
+            pcControllerActive = false
+        }
+        if (controllerModeActive()) {
+            pcPointerDown = false
+            pcDirectGesture = false
+            removeCallbacks(pcHoldRunnable)
+            return super.onTouchEvent(ev)
+        }
         updatePcCursor(ev)
         parent.requestDisallowInterceptTouchEvent(true)
 

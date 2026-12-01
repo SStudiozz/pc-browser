@@ -2210,6 +2210,20 @@ open class BrowserActivity : DuckDuckGoActivity() {
             currentTab?.cycleVirtualCursorSize()
             showSnackbar("Mouse size adjusted")
         }
+        binding.topMockupToolbar.pcInputMode.setOnClickListener {
+            val mode = currentTab?.cycleInputMode() ?: DuckDuckGoWebView.InputMode.MOUSE
+            binding.topMockupToolbar.pcInputMode.text = when (mode) {
+                DuckDuckGoWebView.InputMode.MOUSE -> "M"
+                DuckDuckGoWebView.InputMode.CONTROLLER -> "C"
+                DuckDuckGoWebView.InputMode.AUTO -> "A"
+            }
+            binding.topMockupToolbar.pcInputMode.contentDescription = "Input mode: ${mode.name.lowercase()}"
+            showSnackbar("Input: ${mode.name.lowercase()}")
+        }
+        currentTab?.currentInputMode()?.let { mode ->
+            binding.topMockupToolbar.pcInputMode.text = mode.name.first().toString()
+            binding.topMockupToolbar.pcInputMode.contentDescription = "Input mode: ${mode.name.lowercase()}"
+        }
         binding.topMockupToolbar.tabsMenu.setOnClickListener {
             globalActivityStarter.start(this, TabSwitcherScreenWithParams(currentBrowserMode))
         }

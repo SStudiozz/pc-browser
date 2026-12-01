@@ -1664,6 +1664,7 @@ class BrowserTabFragment :
 
     private fun onPageStarted() {
         uiLockChanged(false)
+        webView?.detectControllerSupport()
         lifecycleScope.launch {
             webViewCompatTestHelper.onPageStarted(webView)
         }
@@ -4814,6 +4815,9 @@ class BrowserTabFragment :
     }
 
     fun cycleVirtualCursorSize(): Float = webView?.cycleCursorSize() ?: 0.52f
+
+    fun cycleInputMode(): DuckDuckGoWebView.InputMode =
+        webView?.cycleInputMode() ?: DuckDuckGoWebView.InputMode.MOUSE
 
     private fun configureSwipeRefresh() {
         val metrics = resources.displayMetrics

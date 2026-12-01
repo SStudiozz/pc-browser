@@ -110,6 +110,15 @@
         android:text="◐"
         android:textColor="#d7e3f4"
         android:textSize="13sp" />
+    <TextView
+        android:id="@+id/pcInputMode"
+        android:layout_width="27dp"
+        android:layout_height="match_parent"
+        android:contentDescription="Input mode"
+        android:gravity="center"
+        android:text="M"
+        android:textColor="#d7e3f4"
+        android:textSize="11sp" />
     <FrameLayout
         android:id="@+id/browserMenu"
         android:layout_width="24dp"
