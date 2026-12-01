@@ -4819,6 +4819,9 @@ class BrowserTabFragment :
     fun cycleInputMode(): DuckDuckGoWebView.InputMode =
         webView?.cycleInputMode() ?: DuckDuckGoWebView.InputMode.MOUSE
 
+    fun currentInputMode(): DuckDuckGoWebView.InputMode =
+        webView?.currentInputMode() ?: DuckDuckGoWebView.InputMode.MOUSE
+
     private fun configureSwipeRefresh() {
         val metrics = resources.displayMetrics
         val distanceToTrigger = (DEFAULT_CIRCLE_TARGET_TIMES_1_5 * metrics.density).toInt()
