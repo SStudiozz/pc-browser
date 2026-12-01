@@ -110,6 +110,7 @@ class DuckDuckGoWebView :
     private var pcDownY = 0f
     private var pcLastFingerX = 0f
     private var pcLastFingerY = 0f
+    private var pcCursorScale = 0.52f
     private val pcTouchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val pcHoldDelayMs = 1_000L
     private val pcHoldRunnable = Runnable {
@@ -142,6 +143,8 @@ class DuckDuckGoWebView :
         attrs: AttributeSet?,
     ) : super(context, attrs) {
         isNestedScrollingEnabled = true
+        pcCursorScale = context.getSharedPreferences("pc_browser_settings", Context.MODE_PRIVATE)
+            .getFloat("cursor_scale", 0.52f)
     }
 
     override fun startActionMode(callback: ActionMode.Callback?): ActionMode? =
@@ -352,7 +355,7 @@ class DuckDuckGoWebView :
         if (!pcCursorVisible || pcCursorX < 0f || pcCursorY < 0f) return
 
         val density = resources.displayMetrics.density
-        val s = 0.65f * density
+        val s = pcCursorScale * density
         val pointer = Path().apply {
             moveTo(pcCursorX, pcCursorY)
             lineTo(pcCursorX, pcCursorY + 22f * s)
@@ -367,6 +370,21 @@ class DuckDuckGoWebView :
         val inset = 1.5f * density
         pointer.offset(inset, inset)
         canvas.drawPath(pointer, pcCursorFillPaint)
+    }
+
+    /** Cycles through compact, normal, and large pointer sizes and persists the choice. */
+    fun cycleCursorSize(): Float {
+        pcCursorScale = when {
+            pcCursorScale < 0.58f -> 0.68f
+            pcCursorScale < 0.76f -> 0.88f
+            else -> 0.52f
+        }
+        context.getSharedPreferences("pc_browser_settings", Context.MODE_PRIVATE)
+            .edit()
+            .putFloat("cursor_scale", pcCursorScale)
+            .apply()
+        invalidate()
+        return pcCursorScale
     }
 
     private fun updatePcCursor(event: MotionEvent) {
@@ -408,7 +426,14 @@ class DuckDuckGoWebView :
             y,
             source?.metaState ?: 0,
         )
-        event.source = source?.source ?: InputDevice.SOURCE_TOUCHSCREEN
+        // Advertise the synthesized stream as a mouse rather than a second touchscreen stream.
+        // This makes WebView dispatch click/drag semantics instead of touch/pull semantics.
+        event.source = InputDevice.SOURCE_MOUSE
+        event.buttonState = if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            0
+        } else {
+            MotionEvent.BUTTON_PRIMARY
+        }
         super.onTouchEvent(event)
         event.recycle()
     }

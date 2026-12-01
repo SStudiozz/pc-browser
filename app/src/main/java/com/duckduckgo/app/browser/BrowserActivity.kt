@@ -2206,6 +2206,10 @@ open class BrowserActivity : DuckDuckGoActivity() {
         binding.topMockupToolbar.pcForward.setOnClickListener { currentTab?.goForward() }
         binding.topMockupToolbar.pcReload.setOnClickListener { currentTab?.refresh() }
         binding.topMockupToolbar.pcNewTab.setOnClickListener { launchNewTab() }
+        binding.topMockupToolbar.pcCursorSize.setOnClickListener {
+            currentTab?.cycleVirtualCursorSize()
+            showSnackbar("Mouse size adjusted")
+        }
         binding.topMockupToolbar.tabsMenu.setOnClickListener {
             globalActivityStarter.start(this, TabSwitcherScreenWithParams(currentBrowserMode))
         }

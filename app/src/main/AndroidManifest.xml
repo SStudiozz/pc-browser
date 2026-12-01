@@ -389,6 +389,7 @@
             android:name="com.duckduckgo.app.settings.SettingsActivity"
             android:exported="true"
             android:label="@string/settingsActivityTitle"
+            android:screenOrientation="landscape"
             android:parentActivityName=".BrowserActivity">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
@@ -472,6 +473,7 @@
             android:name="com.duckduckgo.app.generalsettings.GeneralSettingsActivity"
             android:exported="false"
             android:label="@string/generalSettingsActivityTitle"
+            android:screenOrientation="landscape"
             android:parentActivityName="com.duckduckgo.app.settings.SettingsActivity" />
         <activity
             android:name="com.duckduckgo.app.generalsettings.showonapplaunch.ShowOnAppLaunchActivity"

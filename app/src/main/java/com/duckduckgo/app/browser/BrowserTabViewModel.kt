@@ -1885,12 +1885,7 @@ class BrowserTabViewModel @Inject constructor(
         }
     }
 
-    override suspend fun isDesktopSiteEnabled(url: String): Boolean =
-        if (rememberDesktopModeFeature.self().isEnabled()) {
-            desktopModeSettings.isDesktopModeRemembered(url)
-        } else {
-            currentBrowserViewState().isDesktopBrowsingMode
-        }
+    override suspend fun isDesktopSiteEnabled(url: String): Boolean = true
 
     // Synchronous, main-thread variant for pageChanged() (see isDesktopSiteEnabled for the load path).
     private fun isDesktopModeRememberedForUrl(url: String): Boolean =
@@ -2506,7 +2501,8 @@ class BrowserTabViewModel @Inject constructor(
 
         if (rememberDesktopModeFeature.self().isEnabled()) {
             browserViewState.value = currentBrowserViewState().copy(
-                isDesktopBrowsingMode = isDesktopModeRememberedForUrl(url),
+                // P.C. Browser is desktop-first and never falls back to mobile layout.
+                isDesktopBrowsingMode = true,
             )
         }
 

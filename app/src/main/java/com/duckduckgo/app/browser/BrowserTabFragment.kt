@@ -4394,10 +4394,10 @@ class BrowserTabFragment :
                 }
             }
 
-            it.setEnableSwipeRefreshCallback { enable ->
-                binding.swipeRefreshContainer?.isEnabled = enable
+            it.setEnableSwipeRefreshCallback { _ ->
+                binding.swipeRefreshContainer?.isEnabled = false
             }
-            it.setBottomPullListener(swipeUpNewChatListener)
+            it.removeBottomPullListener()
 
             registerForContextMenu(it)
 
@@ -4813,18 +4813,20 @@ class BrowserTabFragment :
         dialog.show(childFragmentManager, tag)
     }
 
+    fun cycleVirtualCursorSize(): Float = webView?.cycleCursorSize() ?: 0.52f
+
     private fun configureSwipeRefresh() {
         val metrics = resources.displayMetrics
         val distanceToTrigger = (DEFAULT_CIRCLE_TARGET_TIMES_1_5 * metrics.density).toInt()
         binding.swipeRefreshContainer.setDistanceToTriggerSync(distanceToTrigger)
+        // Reload is an explicit toolbar action in P.C. Browser. Pull-to-refresh competes with
+        // the virtual mouse and feels like a pull-to-reset gesture during cursor movement.
+        binding.swipeRefreshContainer.isEnabled = false
         binding.swipeRefreshContainer.setColorSchemeColors(
             requireContext().getColorFromAttr(com.duckduckgo.mobile.android.R.attr.daxColorOmnibarAccent),
         )
 
-        binding.swipeRefreshContainer.setOnRefreshListener {
-            onRefreshRequested()
-            viewModel.handlePullToRefreshAction()
-        }
+        binding.swipeRefreshContainer.setOnRefreshListener { binding.swipeRefreshContainer.isRefreshing = false }
 
         binding.swipeRefreshContainer.setCanChildScrollUpCallback {
             voiceActiveOnThisTab || (webView?.canScrollVertically(-1) ?: false)
