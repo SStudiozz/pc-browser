@@ -2508,7 +2508,7 @@ class BrowserTabFragment :
     }
 
     fun scrollPageBy(deltaPx: Int) {
-        webView?.smoothScrollBy(0, deltaPx)
+        webView?.scrollBy(0, deltaPx)
     }
 
     private fun showDuckAI(browserViewState: BrowserViewState) {
