@@ -77,7 +77,7 @@ class RealUserAgentProvider @Inject constructor(
 
         if (isDomainInUserAllowList || !toggle.isFeatureEnabled(UserAgentFeatureName.UserAgent.value) || shouldUseDefaultUserAgent) {
             return if (isDesktop) {
-                defaultUserAgent().replace(AgentRegex.platform, fallbackDesktopPrefix)
+                desktopUserAgentFromDefault()
             } else {
                 defaultUserAgent()
             }
@@ -128,6 +128,18 @@ class RealUserAgentProvider @Inject constructor(
     private fun getSafariComponentFromUserAgent(): String? {
         val matches = AgentRegex.safari.find(defaultUserAgent()) ?: return null
         return matches.groupValues.last()
+    }
+
+    /**
+     * Rebuild the complete desktop UA instead of replacing only the Android prefix. Replacing
+     * only that prefix can leave a model fragment such as `; K)` behind, which device checkers
+     * report as an unknown device name.
+     */
+    private fun desktopUserAgentFromDefault(): String {
+        val suffix = defaultUserAgent()
+            .substringAfter(") ", "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.104 Safari/537.36")
+            .replace(" Mobile", "")
+        return concatWithSpaces(desktopPrefix, suffix)
     }
 
     private object AgentRegex {

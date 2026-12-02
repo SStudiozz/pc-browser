@@ -621,8 +621,9 @@ class DuckDuckGoWebView :
                 MotionEvent.ACTION_UP -> {
                     removeCallbacks(pcHoldRunnable)
                     if (!pcMoved) {
-                        dispatchVirtualEvent(MotionEvent.ACTION_DOWN, pcDownX, pcDownY, ev)
-                        dispatchVirtualEvent(MotionEvent.ACTION_UP, pcDownX, pcDownY, ev)
+                        // A tap clicks the current virtual cursor, never the finger location.
+                        dispatchVirtualEvent(MotionEvent.ACTION_DOWN, pcCursorX, pcCursorY, ev)
+                        dispatchVirtualEvent(MotionEvent.ACTION_UP, pcCursorX, pcCursorY, ev)
                     }
                     invalidate()
                     return true

@@ -52,13 +52,10 @@ class RealClientBrandHintProvider @Inject constructor(
     private var currentBranding: ClientBrandsHints = DDG
 
     override fun setDefault(settings: WebSettings) {
-        if (clientBrandHintFeature.self().isEnabled()) {
-            logcat(VERBOSE) { "ClientBrandHintProvider: branding enabled, initialising metadata with DuckDuckGo branding" }
-            setUserAgentMetadata(settings, DEFAULT_ENABLED_BRANDING)
-        } else {
-            logcat(VERBOSE) { "ClientBrandHintProvider: branding disabled, initialising metadata with Google Chrome branding" }
-            setUserAgentMetadata(settings, DEFAULT_DISABLED_BRANDING)
-        }
+        // Start with the stable P.C. Browser Linux desktop identity. This prevents the first
+        // page from seeing DuckDuckGo or Android hints before navigation updates the WebView.
+        logcat(VERBOSE) { "ClientBrandHintProvider: initialising Linux desktop Chrome metadata" }
+        setUserAgentMetadata(settings, DEFAULT_DISABLED_BRANDING)
     }
 
     override fun shouldChangeBranding(
@@ -124,11 +121,10 @@ class RealClientBrandHintProvider @Inject constructor(
             return
         }
 
-        val brandingChange = calculateBrandingChange(documentUrl)
         currentDomain = Uri.parse(documentUrl).host
-        if (brandingChange is Change) {
-            setUserAgentMetadata(settings, brandingChange.branding)
-        }
+        // Keep client hints stable across navigations; changing brand/platform mid-session can
+        // confuse device-detection pages and produce an unknown-device result.
+        setUserAgentMetadata(settings, DEFAULT_DISABLED_BRANDING)
     }
 
     @SuppressLint("RequiresFeature")
