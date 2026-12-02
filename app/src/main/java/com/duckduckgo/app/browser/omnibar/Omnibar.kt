@@ -425,10 +425,9 @@ class Omnibar(
         suppressedForPcBrowser = true
         (omnibarView as? View)?.apply {
             gone()
-            post { if (suppressedForPcBrowser) gone() }
-            addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
-                if (suppressedForPcBrowser) view.gone()
-            }
+            // Keep the Omnibar object available to autocomplete/native-input infrastructure, but
+            // remove its visual root so it cannot fight the activity-owned P.C. toolbar.
+            (parent as? android.view.ViewGroup)?.removeView(this)
         }
     }
 

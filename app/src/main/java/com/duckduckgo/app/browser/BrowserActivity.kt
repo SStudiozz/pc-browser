@@ -280,6 +280,7 @@ open class BrowserActivity : DuckDuckGoActivity() {
     private val lastActiveTabs = TabList()
 
     private var currentTabRef: BrowserTabFragment? = null
+    private var pcImmersiveRequested = true
     private var releaseFirstFrameHold: (() -> Unit)? = null
     private var launchIntentOpensTab = false
     private var intentLanding: IntentLanding? = null
@@ -298,6 +299,12 @@ open class BrowserActivity : DuckDuckGoActivity() {
         set(value) {
             currentTabRef = value
         }
+
+    private fun selectedBrowserTab(): BrowserTabFragment? = currentTab
+        ?: currentTabRef
+        ?: supportFragmentManager.fragments
+            .filterIsInstance<BrowserTabFragment>()
+            .firstOrNull { it.isAdded && !it.isHidden }
 
     private val viewModel: BrowserViewModel by bindViewModel()
     private val onboardingHostViewModel: NewUserBrowserOnboardingViewModel by bindViewModel()
@@ -781,7 +788,7 @@ open class BrowserActivity : DuckDuckGoActivity() {
 
     override fun onResume() {
         super.onResume()
-        applyPcImmersiveMode()
+        if (pcImmersiveRequested) applyPcImmersiveMode()
         ensurePcToolbarVisible()
         newTabTransitionCoordinator.onBrowserResumed()
         lifecycleScope.launch { newTabTransitionConfig = newTabTransitionConfigProvider.enabledConfig() }
@@ -798,7 +805,7 @@ open class BrowserActivity : DuckDuckGoActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
-            applyPcImmersiveMode()
+            if (pcImmersiveRequested) applyPcImmersiveMode()
             ensurePcToolbarVisible()
         }
     }
@@ -816,6 +823,20 @@ open class BrowserActivity : DuckDuckGoActivity() {
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             )
+    }
+
+    override fun toggleFullScreen() {
+        // P.C. Browser starts immersive, but the base activity's XOR toggle must remain usable
+        // when Android or a user intentionally reveals the system UI.
+        val wasFullScreen = isFullScreen()
+        super.toggleFullScreen()
+        pcImmersiveRequested = wasFullScreen.not()
+        if (!pcImmersiveRequested) {
+            WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
+        } else {
+            applyPcImmersiveMode()
+        }
+        ensurePcToolbarVisible()
     }
 
     private fun ensurePcToolbarVisible() {
@@ -841,7 +862,7 @@ open class BrowserActivity : DuckDuckGoActivity() {
     }
 
     private fun updateInputModeControl() {
-        currentTab?.currentInputMode()?.let { mode ->
+        selectedBrowserTab()?.currentInputMode()?.let { mode ->
             binding.topMockupToolbar.pcInputMode.text = inputModeLabel(mode)
             binding.topMockupToolbar.pcInputMode.contentDescription = "Input mode: ${mode.name.lowercase()}"
         }
@@ -2258,23 +2279,23 @@ open class BrowserActivity : DuckDuckGoActivity() {
 
         // P.C. Browser keeps all primary controls in one thin top toolbar. The actions delegate
         // to the existing tab/browser infrastructure instead of duplicating navigation logic.
-        binding.topMockupToolbar.pcBack.setOnClickListener { currentTab?.onBackPressed() }
-        binding.topMockupToolbar.pcForward.setOnClickListener { currentTab?.goForward() }
-        binding.topMockupToolbar.pcReload.setOnClickListener { currentTab?.refresh() }
-        binding.topMockupToolbar.pcScrollUp.setOnClickListener { currentTab?.scrollPageBy(-160) }
-        binding.topMockupToolbar.pcScrollDown.setOnClickListener { currentTab?.scrollPageBy(160) }
+        binding.topMockupToolbar.pcBack.setOnClickListener { selectedBrowserTab()?.onBackPressed() }
+        binding.topMockupToolbar.pcForward.setOnClickListener { selectedBrowserTab()?.goForward() }
+        binding.topMockupToolbar.pcReload.setOnClickListener { selectedBrowserTab()?.refresh() }
+        binding.topMockupToolbar.pcScrollUp.setOnClickListener { selectedBrowserTab()?.scrollPageBy(-160) }
+        binding.topMockupToolbar.pcScrollDown.setOnClickListener { selectedBrowserTab()?.scrollPageBy(160) }
         binding.topMockupToolbar.pcNewTab.setOnClickListener { launchNewTab() }
         binding.topMockupToolbar.pcCursorSize.setOnClickListener {
-            currentTab?.cycleVirtualCursorSize()
+            selectedBrowserTab()?.cycleVirtualCursorSize()
             showSnackbar("Mouse size adjusted")
         }
         binding.topMockupToolbar.pcInputMode.setOnClickListener {
-            val mode = currentTab?.cycleInputMode() ?: DuckDuckGoWebView.InputMode.MOUSE
+            val mode = selectedBrowserTab()?.cycleInputMode() ?: DuckDuckGoWebView.InputMode.MOUSE
             binding.topMockupToolbar.pcInputMode.text = inputModeLabel(mode)
             binding.topMockupToolbar.pcInputMode.contentDescription = "Input mode: ${mode.name.lowercase()}"
             showSnackbar("Input mode: ${mode.name.lowercase()}")
         }
-        currentTab?.currentInputMode()?.let { mode ->
+        selectedBrowserTab()?.currentInputMode()?.let { mode ->
             binding.topMockupToolbar.pcInputMode.text = inputModeLabel(mode)
             binding.topMockupToolbar.pcInputMode.contentDescription = "Input mode: ${mode.name.lowercase()}"
         }
