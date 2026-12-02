@@ -825,20 +825,6 @@ open class BrowserActivity : DuckDuckGoActivity() {
             )
     }
 
-    override fun toggleFullScreen() {
-        // P.C. Browser starts immersive, but the base activity's XOR toggle must remain usable
-        // when Android or a user intentionally reveals the system UI.
-        val wasFullScreen = isFullScreen()
-        super.toggleFullScreen()
-        pcImmersiveRequested = wasFullScreen.not()
-        if (!pcImmersiveRequested) {
-            WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
-        } else {
-            applyPcImmersiveMode()
-        }
-        ensurePcToolbarVisible()
-    }
-
     private fun ensurePcToolbarVisible() {
         binding.topMockupToolbar.appBarLayoutMockup.apply {
             visibility = View.VISIBLE
@@ -1673,9 +1659,15 @@ open class BrowserActivity : DuckDuckGoActivity() {
     }
 
     override fun toggleFullScreen() {
+        val wasFullScreen = isFullScreen()
         super.toggleFullScreen()
+        pcImmersiveRequested = wasFullScreen.not()
+        if (!pcImmersiveRequested) {
+            WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
+        } else {
+            applyPcImmersiveMode()
+        }
 
-        // Fullscreen state is owned here, so re-apply insets to pick up the new state.
         ViewCompat.requestApplyInsets(binding.root)
 
         if (swipingTabsFeature.isEnabled) {
