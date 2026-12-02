@@ -477,6 +477,7 @@ open class BrowserActivity : DuckDuckGoActivity() {
         configureEdgeToEdge()
 
         setContentView(binding.root)
+        applyPcImmersiveMode()
 
         initializeTabs(savedInstanceState)
 
@@ -776,6 +777,7 @@ open class BrowserActivity : DuckDuckGoActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyPcImmersiveMode()
         newTabTransitionCoordinator.onBrowserResumed()
         lifecycleScope.launch { newTabTransitionConfig = newTabTransitionConfigProvider.enabledConfig() }
         appReturnPixelSender.fireIfNeeded(pendingLaunchSource ?: LaunchSourceValues.STANDARD)
@@ -786,6 +788,22 @@ open class BrowserActivity : DuckDuckGoActivity() {
         tabReuseDistanceReporter.onBrowserPaused()
 
         super.onPause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyPcImmersiveMode()
+    }
+
+    private fun applyPcImmersiveMode() {
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            )
     }
 
     override fun onStop() {
@@ -1583,9 +1601,6 @@ open class BrowserActivity : DuckDuckGoActivity() {
         // Delaying this code to avoid race condition when fragment and activity recreated
         Handler(Looper.getMainLooper()).postDelayed(
             {
-                if (this::omnibarToolbarMockupBinding.isInitialized) {
-                    omnibarToolbarMockupBinding.appBarLayoutMockup.visibility = View.GONE
-                }
                 if (this::omnibarToolbarMockupBottomBinding.isInitialized) {
                     omnibarToolbarMockupBottomBinding.appBarLayoutMockup.visibility = View.GONE
                 }
@@ -2205,6 +2220,8 @@ open class BrowserActivity : DuckDuckGoActivity() {
         binding.topMockupToolbar.pcBack.setOnClickListener { currentTab?.onBackPressed() }
         binding.topMockupToolbar.pcForward.setOnClickListener { currentTab?.goForward() }
         binding.topMockupToolbar.pcReload.setOnClickListener { currentTab?.refresh() }
+        binding.topMockupToolbar.pcScrollUp.setOnClickListener { currentTab?.scrollPageBy(-160) }
+        binding.topMockupToolbar.pcScrollDown.setOnClickListener { currentTab?.scrollPageBy(160) }
         binding.topMockupToolbar.pcNewTab.setOnClickListener { launchNewTab() }
         binding.topMockupToolbar.pcCursorSize.setOnClickListener {
             currentTab?.cycleVirtualCursorSize()

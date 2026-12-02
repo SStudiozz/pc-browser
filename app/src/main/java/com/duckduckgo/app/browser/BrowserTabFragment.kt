@@ -1249,6 +1249,9 @@ class BrowserTabFragment :
             omnibarType = omnibarType,
             binding = binding,
         )
+        // Keep the upstream omnibar object for navigation and native-input infrastructure, but
+        // never render it: P.C. Browser owns one compact toolbar in BrowserActivity.
+        omnibar.suppressForPcBrowser()
 
         nativeInputManager.init(omnibar, binding.rootView, viewLifecycleOwner)
 
@@ -2496,7 +2499,16 @@ class BrowserTabFragment :
 
     // Pinch and double-tap zoom distort the Duck.ai chat layout, so zoom is only supported off Duck.ai.
     private fun setWebViewZoomSupported(supported: Boolean) {
-        webView?.settings?.setSupportZoom(supported)
+        // Keep the page a fixed desktop surface even when another feature requests zoom support.
+        webView?.settings?.apply {
+            setSupportZoom(false)
+            builtInZoomControls = false
+            displayZoomControls = false
+        }
+    }
+
+    fun scrollPageBy(deltaPx: Int) {
+        webView?.smoothScrollBy(0, deltaPx)
     }
 
     private fun showDuckAI(browserViewState: BrowserViewState) {
@@ -4345,12 +4357,12 @@ class BrowserTabFragment :
                 // Avoid forcing a mobile-style fit-to-screen scale.
                 loadWithOverviewMode = false
                 useWideViewPort = true
-                builtInZoomControls = true
+                builtInZoomControls = false
                 displayZoomControls = false
                 mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                 javaScriptCanOpenWindowsAutomatically = appBuildConfig.isTest // only allow when running tests
                 setSupportMultipleWindows(true)
-                setSupportZoom(true)
+                setSupportZoom(false)
                 if (accessibilitySettingsDataStore.overrideSystemFontSize) {
                     textZoom = accessibilitySettingsDataStore.fontSize.toInt()
                 }

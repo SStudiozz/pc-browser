@@ -113,6 +113,7 @@ class DuckDuckGoWebView :
     private var pcCursorVisible = false
     private var pcPointerDown = false
     private var pcDirectGesture = false
+    private var pcMultiTouchActive = false
     private var pcMoved = false
     private var pcDownX = 0f
     private var pcDownY = 0f
@@ -571,6 +572,24 @@ class DuckDuckGoWebView :
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(ev: MotionEvent): Boolean {
+        // P.C. Browser is intentionally not a mobile touch surface. Consume the complete
+        // multi-pointer stream before WebView sees it, preventing native scroll and pinch zoom.
+        if (pcMultiTouchActive || ev.pointerCount > 1 || ev.actionMasked == MotionEvent.ACTION_POINTER_DOWN) {
+            if (ev.actionMasked == MotionEvent.ACTION_POINTER_DOWN) {
+                pcMultiTouchActive = true
+                removeCallbacks(pcHoldRunnable)
+                if (pcPointerDown) {
+                    dispatchVirtualEvent(MotionEvent.ACTION_CANCEL, pcCursorX, pcCursorY, ev)
+                    pcPointerDown = false
+                }
+            }
+            if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+                pcMultiTouchActive = false
+                pcMoved = false
+                pcDirectGesture = false
+            }
+            return true
+        }
         if (pcInputMode == InputMode.AUTO && ev.actionMasked == MotionEvent.ACTION_DOWN) {
             // Touch input is the explicit signal to return from a controller-capable page to mouse mode.
             pcControllerActive = false
@@ -605,16 +624,6 @@ class DuckDuckGoWebView :
                         pcMoved = true
                         removeCallbacks(pcHoldRunnable)
                     }
-                    return true
-                }
-
-                MotionEvent.ACTION_POINTER_DOWN -> {
-                    removeCallbacks(pcHoldRunnable)
-                    pcDirectGesture = true
-                    // Reconstruct the first down event because it was held back while deciding
-                    // whether this is a cursor gesture or a native multi-touch gesture.
-                    dispatchVirtualEvent(MotionEvent.ACTION_DOWN, pcDownX, pcDownY, ev)
-                    super.onTouchEvent(ev)
                     return true
                 }
 

@@ -37,6 +37,24 @@
         android:text="↻"
         android:textColor="#d7e3f4"
         android:textSize="16sp" />
+    <TextView
+        android:id="@+id/pcScrollUp"
+        android:layout_width="20dp"
+        android:layout_height="match_parent"
+        android:contentDescription="Scroll page up"
+        android:gravity="center"
+        android:text="↑"
+        android:textColor="#d7e3f4"
+        android:textSize="12sp" />
+    <TextView
+        android:id="@+id/pcScrollDown"
+        android:layout_width="20dp"
+        android:layout_height="match_parent"
+        android:contentDescription="Scroll page down"
+        android:gravity="center"
+        android:text="↓"
+        android:textColor="#d7e3f4"
+        android:textSize="12sp" />
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/mockOmniBarContainerShadow"

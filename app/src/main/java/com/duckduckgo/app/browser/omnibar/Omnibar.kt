@@ -60,6 +60,7 @@ class Omnibar(
     val omnibarType: OmnibarType,
     private val binding: FragmentBrowserTabBinding,
 ) {
+    private var suppressedForPcBrowser = false
     interface ItemPressedListener {
         fun onTabsButtonPressed()
 
@@ -413,10 +414,15 @@ class Omnibar(
     }
 
     fun show() {
-        omnibarView.show()
+        if (!suppressedForPcBrowser) omnibarView.show()
     }
 
     fun hide() {
+        omnibarView.gone()
+    }
+
+    fun suppressForPcBrowser() {
+        suppressedForPcBrowser = true
         omnibarView.gone()
     }
 
