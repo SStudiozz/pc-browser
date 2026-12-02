@@ -2346,7 +2346,11 @@ class BrowserTabFragment :
         viewModel.onHomeShown()
         dismissAppLinkSnackBar()
         errorSnackbar.dismiss()
-        renderer.recreateNewTabPageContent()
+        // P.C. Browser does not show the upstream DuckDuckGo logo, onboarding art, or AI/new-tab
+        // content. Keep the start surface neutral while preserving the normal tab lifecycle.
+        newBrowserTab.newTabContainerLayout.removeAllViews()
+        newBrowserTab.browserBackground.setImageDrawable(null)
+        newBrowserTab.rebrandBrowserBackground.gone()
         newBrowserTab.newTabLayout.show()
         newBrowserTab.newTabRootLayout.show()
         binding.browserLayout.gone()

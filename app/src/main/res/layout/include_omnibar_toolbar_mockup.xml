@@ -130,7 +130,7 @@
         android:textSize="13sp" />
     <TextView
         android:id="@+id/pcInputMode"
-        android:layout_width="38dp"
+        android:layout_width="48dp"
         android:layout_height="match_parent"
         android:background="#24344a"
         android:contentDescription="Input mode"

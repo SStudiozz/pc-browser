@@ -423,7 +423,13 @@ class Omnibar(
 
     fun suppressForPcBrowser() {
         suppressedForPcBrowser = true
-        omnibarView.gone()
+        (omnibarView as? View)?.apply {
+            gone()
+            post { if (suppressedForPcBrowser) gone() }
+            addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
+                if (suppressedForPcBrowser) view.gone()
+            }
+        }
     }
 
     fun voiceSearchDisabled(url: String?) {

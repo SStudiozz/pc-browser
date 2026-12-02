@@ -31,6 +31,7 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.View.IMPORTANT_FOR_AUTOFILL_YES
 import android.view.ViewTreeObserver
 import android.widget.Toast
@@ -824,6 +825,26 @@ open class BrowserActivity : DuckDuckGoActivity() {
         }
         binding.bottomMockupToolbar.appBarLayoutMockup.visibility = View.GONE
         binding.navigationBarMockup.root.visibility = View.GONE
+        hideInheritedOmnibars(binding.root)
+        updateInputModeControl()
+    }
+
+    private fun hideInheritedOmnibars(parent: ViewGroup) {
+        for (index in 0 until parent.childCount) {
+            val child = parent.getChildAt(index)
+            if (child.javaClass.simpleName == "OmnibarLayout") {
+                child.visibility = View.GONE
+            } else if (child is ViewGroup) {
+                hideInheritedOmnibars(child)
+            }
+        }
+    }
+
+    private fun updateInputModeControl() {
+        currentTab?.currentInputMode()?.let { mode ->
+            binding.topMockupToolbar.pcInputMode.text = inputModeLabel(mode)
+            binding.topMockupToolbar.pcInputMode.contentDescription = "Input mode: ${mode.name.lowercase()}"
+        }
     }
 
     override fun onStop() {
@@ -2249,16 +2270,12 @@ open class BrowserActivity : DuckDuckGoActivity() {
         }
         binding.topMockupToolbar.pcInputMode.setOnClickListener {
             val mode = currentTab?.cycleInputMode() ?: DuckDuckGoWebView.InputMode.MOUSE
-            binding.topMockupToolbar.pcInputMode.text = when (mode) {
-                DuckDuckGoWebView.InputMode.MOUSE -> "M"
-                DuckDuckGoWebView.InputMode.CONTROLLER -> "C"
-                DuckDuckGoWebView.InputMode.AUTO -> "A"
-            }
+            binding.topMockupToolbar.pcInputMode.text = inputModeLabel(mode)
             binding.topMockupToolbar.pcInputMode.contentDescription = "Input mode: ${mode.name.lowercase()}"
-            showSnackbar("Input: ${mode.name.lowercase()}")
+            showSnackbar("Input mode: ${mode.name.lowercase()}")
         }
         currentTab?.currentInputMode()?.let { mode ->
-            binding.topMockupToolbar.pcInputMode.text = mode.name.first().toString()
+            binding.topMockupToolbar.pcInputMode.text = inputModeLabel(mode)
             binding.topMockupToolbar.pcInputMode.contentDescription = "Input mode: ${mode.name.lowercase()}"
         }
         binding.topMockupToolbar.tabsMenu.setOnClickListener {
@@ -2283,6 +2300,12 @@ open class BrowserActivity : DuckDuckGoActivity() {
         )
         omnibarToolbarMockupBinding.aiChatIconMockup.isVisible = false
         omnibarToolbarMockupBinding.mockOmniBarContainerShadow.addBottomShadow()
+    }
+
+    private fun inputModeLabel(mode: DuckDuckGoWebView.InputMode): String = when (mode) {
+        DuckDuckGoWebView.InputMode.MOUSE -> "MOUSE"
+        DuckDuckGoWebView.InputMode.CONTROLLER -> "PAD"
+        DuckDuckGoWebView.InputMode.AUTO -> "AUTO"
     }
 
     private fun checkForLanscapeOrientation() {
