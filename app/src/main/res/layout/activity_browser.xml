@@ -28,6 +28,7 @@
         android:layout_height="24dp"
         android:layout_alignParentTop="true"
         android:elevation="8dp"
+        android:translationZ="8dp"
         layout="@layout/include_omnibar_toolbar_mockup" />
 
     <ImageView

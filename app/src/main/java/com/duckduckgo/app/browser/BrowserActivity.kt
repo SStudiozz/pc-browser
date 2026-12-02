@@ -44,6 +44,8 @@ import androidx.activity.viewModels
 import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.core.view.postDelayed
 import androidx.lifecycle.Lifecycle
@@ -480,6 +482,7 @@ open class BrowserActivity : DuckDuckGoActivity() {
         applyPcImmersiveMode()
 
         initializeTabs(savedInstanceState)
+        ensurePcToolbarVisible()
 
         setupFireDialogListener()
 
@@ -778,6 +781,7 @@ open class BrowserActivity : DuckDuckGoActivity() {
     override fun onResume() {
         super.onResume()
         applyPcImmersiveMode()
+        ensurePcToolbarVisible()
         newTabTransitionCoordinator.onBrowserResumed()
         lifecycleScope.launch { newTabTransitionConfig = newTabTransitionConfigProvider.enabledConfig() }
         appReturnPixelSender.fireIfNeeded(pendingLaunchSource ?: LaunchSourceValues.STANDARD)
@@ -792,10 +796,17 @@ open class BrowserActivity : DuckDuckGoActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) applyPcImmersiveMode()
+        if (hasFocus) {
+            applyPcImmersiveMode()
+            ensurePcToolbarVisible()
+        }
     }
 
     private fun applyPcImmersiveMode() {
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
         window.decorView.systemUiVisibility = (
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
                 View.SYSTEM_UI_FLAG_FULLSCREEN or
@@ -804,6 +815,15 @@ open class BrowserActivity : DuckDuckGoActivity() {
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             )
+    }
+
+    private fun ensurePcToolbarVisible() {
+        binding.topMockupToolbar.appBarLayoutMockup.apply {
+            visibility = View.VISIBLE
+            bringToFront()
+        }
+        binding.bottomMockupToolbar.appBarLayoutMockup.visibility = View.GONE
+        binding.navigationBarMockup.root.visibility = View.GONE
     }
 
     override fun onStop() {
