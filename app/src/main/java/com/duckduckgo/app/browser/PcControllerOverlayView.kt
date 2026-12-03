@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import org.json.JSONArray
@@ -14,7 +15,10 @@ import org.json.JSONObject
  * Lightweight on-screen rendering of pc_controller_default.json.
  * The overlay is deliberately local to the browser surface; it is not an Android system overlay.
  */
-class PcControllerOverlayView(context: Context) : View(context) {
+class PcControllerOverlayView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+) : View(context, attrs) {
     private data class Control(
         val name: String,
         val keyCode: Int,

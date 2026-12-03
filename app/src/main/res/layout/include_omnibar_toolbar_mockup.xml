@@ -82,15 +82,21 @@
                     android:contentDescription="Search"
                     android:padding="4dp"
                     android:src="@drawable/ic_find_search_small_24" />
-                <com.duckduckgo.common.ui.view.text.DaxTextView
+                <EditText
                     android:id="@+id/omnibarTextInputMockup"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:hint="Search or type URL"
                     android:gravity="center_vertical"
+                    android:imeOptions="actionGo"
+                    android:inputType="textUri"
                     android:maxLines="1"
-                    android:text="Search or type URL"
+                    android:paddingStart="0dp"
+                    android:paddingEnd="2dp"
                     android:textColor="#9db1c9"
+                    android:textColorHint="#9db1c9"
                     android:textSize="10sp" />
                 <ImageView
                     android:id="@+id/aiChatIconMockup"

@@ -34,6 +34,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.View.IMPORTANT_FOR_AUTOFILL_YES
 import android.view.ViewTreeObserver
+import android.view.inputmethod.EditorInfo
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
@@ -2276,6 +2277,22 @@ open class BrowserActivity : DuckDuckGoActivity() {
         binding.topMockupToolbar.pcReload.setOnClickListener { selectedBrowserTab()?.refresh() }
         binding.topMockupToolbar.pcScrollUp.setOnClickListener { selectedBrowserTab()?.scrollPageBy(-160) }
         binding.topMockupToolbar.pcScrollDown.setOnClickListener { selectedBrowserTab()?.scrollPageBy(160) }
+        binding.topMockupToolbar.omnibarTextInputMockup.setOnEditorActionListener { view, actionId, event ->
+            val submitted = view.text?.toString()?.trim().orEmpty()
+            val submittedByKey = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
+            if (submitted.isNotEmpty() && (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_SEARCH || submittedByKey)) {
+                selectedBrowserTab()?.submitQuery(submitted)
+                view.clearFocus()
+                true
+            } else {
+                false
+            }
+        }
+        binding.topMockupToolbar.searchIconMockup.setOnClickListener {
+            binding.topMockupToolbar.omnibarTextInputMockup.requestFocus()
+            val inputMethodManager = getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+            inputMethodManager?.showSoftInput(binding.topMockupToolbar.omnibarTextInputMockup, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }
         binding.topMockupToolbar.pcNewTab.setOnClickListener { launchNewTab() }
         binding.topMockupToolbar.pcCursorSize.setOnClickListener {
             selectedBrowserTab()?.cycleVirtualCursorSize()
