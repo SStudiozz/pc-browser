@@ -35,6 +35,7 @@ import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.os.Environment
 import android.os.Handler
 import android.os.Message
@@ -48,6 +49,7 @@ import android.text.TextUtils
 import android.view.ContextMenu
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
+import android.view.KeyEvent
 import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
@@ -1248,6 +1250,7 @@ class BrowserTabFragment :
         omnibar = Omnibar(
             omnibarType = omnibarType,
             binding = binding,
+            pcBrowserMode = true,
         )
         // Keep the upstream omnibar object for navigation and native-input infrastructure, but
         // never render it: P.C. Browser owns one compact toolbar in BrowserActivity.
@@ -1259,6 +1262,8 @@ class BrowserTabFragment :
         configureObservers()
         viewModel.registerWebViewListener(webViewClient, webChromeClient)
         configureWebView()
+        binding.controllerOverlay.onControlPressed = { keyCode -> dispatchControllerKey(keyCode) }
+        updateControllerOverlay()
         configureSwipeRefresh()
         configureSwipeUpNewChat()
         configureAutoComplete()
@@ -4833,10 +4838,28 @@ class BrowserTabFragment :
     fun cycleVirtualCursorSize(): Float = webView?.cycleCursorSize() ?: 0.52f
 
     fun cycleInputMode(): DuckDuckGoWebView.InputMode =
-        webView?.cycleInputMode() ?: DuckDuckGoWebView.InputMode.MOUSE
+        (webView?.cycleInputMode() ?: DuckDuckGoWebView.InputMode.MOUSE).also {
+            updateControllerOverlay(it)
+        }
 
     fun currentInputMode(): DuckDuckGoWebView.InputMode =
         webView?.currentInputMode() ?: DuckDuckGoWebView.InputMode.MOUSE
+
+    private fun updateControllerOverlay(mode: DuckDuckGoWebView.InputMode = currentInputMode()) {
+        binding.controllerOverlay.visibility = if (mode == DuckDuckGoWebView.InputMode.CONTROLLER) {
+            View.VISIBLE
+        } else {
+            View.GONE
+        }
+    }
+
+    private fun dispatchControllerKey(keyCode: Int) {
+        if (keyCode <= 0) return
+        val target = webView ?: return
+        val now = SystemClock.uptimeMillis()
+        target.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0))
+        target.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0))
+    }
 
     private fun configureSwipeRefresh() {
         val metrics = resources.displayMetrics

@@ -59,6 +59,7 @@ import logcat.logcat
 class Omnibar(
     val omnibarType: OmnibarType,
     private val binding: FragmentBrowserTabBinding,
+    private val pcBrowserMode: Boolean = false,
 ) {
     private var suppressedForPcBrowser = false
     interface ItemPressedListener {
@@ -174,7 +175,9 @@ class Omnibar(
             0
         }
 
-        binding.rootView.addView(omnibarLayout, insertIndex)
+        if (!pcBrowserMode) {
+            binding.rootView.addView(omnibarLayout, insertIndex)
+        }
 
         return omnibarLayout
     }

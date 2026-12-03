@@ -170,6 +170,14 @@
         app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior"
         android:visibility="gone" />
 
+    <com.duckduckgo.app.browser.PcControllerOverlayView
+        android:id="@+id/controllerOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="true"
+        android:elevation="20dp"
+        android:visibility="gone" />
+
     <com.duckduckgo.app.browser.navigation.bar.view.BrowserNavigationBarView
         android:id="@+id/navigationBar"
         android:layout_width="match_parent"
