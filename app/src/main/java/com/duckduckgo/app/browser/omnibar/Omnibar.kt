@@ -329,7 +329,8 @@ class Omnibar(
         omnibarView.decorate(Decoration.PrivacyShieldChanged(privacyShield))
     }
 
-    fun isPulseAnimationPlaying(): Boolean = omnibarView.isPulseAnimationPlaying()
+    fun isPulseAnimationPlaying(): Boolean =
+        if (suppressedForPcBrowser) false else omnibarView.isPulseAnimationPlaying()
 
     fun hideFindInPage() {
         if (findInPage.findInPageContainer.visibility != GONE) {
@@ -368,6 +369,7 @@ class Omnibar(
     }
 
     fun renderBrowserViewState(viewState: BrowserViewState) {
+        if (suppressedForPcBrowser) return
         omnibarView.decorate(
             HighlightOmnibarItem(
                 fireButton = viewState.fireButton.isHighlighted(),
