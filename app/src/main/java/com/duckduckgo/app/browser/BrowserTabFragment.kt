@@ -4352,6 +4352,11 @@ class BrowserTabFragment :
 
             it.webViewClient = webViewClient
             it.webChromeClient = webChromeClient
+            it.startPagePointerLockMonitoring { pointerLocked ->
+                if (it.currentInputMode() == DuckDuckGoWebView.InputMode.AUTO) {
+                    updateControllerOverlay(it.currentInputMode(), pagePointerLocked = pointerLocked)
+                }
+            }
             MainFrameCommitNavigationClient.install(it, viewModel::onMainFrameCommitted)
             it.clearSslPreferences()
 
@@ -4845,8 +4850,13 @@ class BrowserTabFragment :
     fun currentInputMode(): DuckDuckGoWebView.InputMode =
         webView?.currentInputMode() ?: DuckDuckGoWebView.InputMode.MOUSE
 
-    private fun updateControllerOverlay(mode: DuckDuckGoWebView.InputMode = currentInputMode()) {
-        binding.controllerOverlay.visibility = if (mode == DuckDuckGoWebView.InputMode.CONTROLLER) {
+    private fun updateControllerOverlay(
+        mode: DuckDuckGoWebView.InputMode = currentInputMode(),
+        pagePointerLocked: Boolean = false,
+    ) {
+        binding.controllerOverlay.visibility = if (mode == DuckDuckGoWebView.InputMode.CONTROLLER ||
+            (mode == DuckDuckGoWebView.InputMode.AUTO && pagePointerLocked)
+        ) {
             View.VISIBLE
         } else {
             View.GONE

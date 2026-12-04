@@ -120,12 +120,37 @@ class DuckDuckGoWebView :
     private var pcLastFingerX = 0f
     private var pcLastFingerY = 0f
     private var pcCursorScale = 0.52f
+    private var pcPagePointerLocked = false
+    private var pagePointerLockStateListener: ((Boolean) -> Unit)? = null
     private val pcTouchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val pcHoldDelayMs = 1_000L
     private val pcHoldRunnable = Runnable {
         if (!pcDirectGesture && !pcMoved && pcCursorVisible) {
             pcPointerDown = true
             dispatchVirtualEvent(MotionEvent.ACTION_DOWN, pcCursorX, pcCursorY)
+        }
+    }
+    private val pagePointerLockPoller = object : Runnable {
+        override fun run() {
+            if (isDestroyed) return
+            evaluateJavascript("(document.pointerLockElement !== null).toString()") { result ->
+                val locked = result == "true" || result == "\"true\""
+                if (locked != pcPagePointerLocked) {
+                    pcPagePointerLocked = locked
+                    if (pcInputMode == InputMode.AUTO) {
+                        pcControllerActive = locked
+                        if (locked) {
+                            pcCursorVisible = false
+                            pcPointerDown = false
+                            pcDirectGesture = false
+                            removeCallbacks(pcHoldRunnable)
+                            invalidate()
+                        }
+                        pagePointerLockStateListener?.invoke(locked)
+                    }
+                }
+            }
+            postDelayed(this, 250L)
         }
     }
     private val pcCursorOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -197,6 +222,7 @@ class DuckDuckGoWebView :
 
     override fun destroy() {
         isDestroyed = true && isSafeWebViewEnabled
+        removeCallbacks(pagePointerLockPoller)
         super.destroy()
     }
 
@@ -408,7 +434,11 @@ class DuckDuckGoWebView :
             InputMode.CONTROLLER -> InputMode.AUTO
             InputMode.AUTO -> InputMode.MOUSE
         }
-        pcControllerActive = pcInputMode == InputMode.CONTROLLER
+        pcControllerActive = when (pcInputMode) {
+            InputMode.CONTROLLER -> true
+            InputMode.AUTO -> pcPagePointerLocked
+            InputMode.MOUSE -> false
+        }
         if (pcControllerActive) pcCursorVisible = false
         context.getSharedPreferences(pcSettingsName, Context.MODE_PRIVATE)
             .edit()
@@ -424,6 +454,13 @@ class DuckDuckGoWebView :
     }
 
     fun currentInputMode(): InputMode = pcInputMode
+
+    /** Monitors the page Pointer Lock API so AUTO can replace a captured mouse with the pad. */
+    fun startPagePointerLockMonitoring(listener: (Boolean) -> Unit) {
+        pagePointerLockStateListener = listener
+        removeCallbacks(pagePointerLockPoller)
+        post(pagePointerLockPoller)
+    }
 
     /** Called after navigation; Auto mode only enables controller handling on gamepad-capable pages. */
     fun detectControllerSupport() {
