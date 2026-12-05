@@ -13,6 +13,18 @@ This repository contains the complete source code and build configuration for P.
 - Integrated Performance Inspector with recording, provenance-aware metrics, bottleneck evidence, confidence, recording comparison, and JSON export.
 - Android build automation through GitHub Actions.
 
+## Join the project
+
+Everyone is welcome to help build P.C. Browser. You do not need to be an Android expert or a long-time open-source contributor. Useful contributions include:
+
+- testing APKs on different Android devices and reporting reproducible bugs;
+- improving the mouse, controller, desktop-mode, and landscape browsing experience;
+- working on the Performance Inspector and performance evidence quality;
+- improving accessibility, translations, documentation, icons, and visual design;
+- reviewing pull requests, suggesting ideas, and helping other contributors get started.
+
+To get involved, browse the [open issues](https://github.com/SStudiozz/pc-browser/issues), open a focused issue describing an idea or bug, or submit a pull request. Start with a small documentation, test, or bug-fix change if you are new to the project. The [contribution guide](CONTRIBUTING.md) explains the workflow, and the public Actions build gives contributors fast feedback on Android compilation.
+
 ## Build locally
 
 The project requires JDK 21, Android SDK/API 36, Node.js from `.nvmrc`, and Git submodules:
@@ -38,11 +50,15 @@ Pushes to the `pc-browser` branch run [`.github/workflows/pc-browser-build.yml`]
 
 ## Contributing
 
-Bug reports, documentation improvements, tests, and focused code changes are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request. Security reports should follow [SECURITY.md](SECURITY.md).
+Bug reports, documentation improvements, tests, translations, design feedback, and focused code changes are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request. Security reports should follow [SECURITY.md](SECURITY.md).
 
 ## Project status
 
-P.C. Browser is an independent fork and is not affiliated with or endorsed by DuckDuckGo. The package namespace remains compatible with the inherited Android project to preserve the current build and migration path; it is not a claim of ownership of DuckDuckGo trademarks or services.
+P.C. Browser is an independent community fork and is not affiliated with or endorsed by DuckDuckGo.
+
+### Why does the code still contain `com.duckduckgo.mobile.android`?
+
+That is the app's internal Android package identifier, similar to an internal filename or database key. It is not the name shown in the launcher: the visible app name is **P.C. Browser**. It remains unchanged for now because the inherited project, upgrade paths, stored app data, and parts of the source refer to it. Changing it would be a separate migration project that could affect existing installations and data. Keeping this identifier does not give P.C. Browser ownership of DuckDuckGo trademarks, services, or proprietary assets.
 
 ## License and attribution
 

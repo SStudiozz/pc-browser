@@ -2,6 +2,17 @@
 
 Thank you for helping improve P.C. Browser. Contributions should be focused, reproducible, and compatible with the existing Android architecture.
 
+## Ways to help
+
+Contributors of all experience levels are welcome. You can help by testing development APKs on different devices, reporting bugs, improving documentation or translations, reviewing the desktop browsing and input experience, adding tests, or working on focused Kotlin, Java, XML, and Gradle changes. Small pull requests are a great way to get started.
+
+## The contribution workflow
+
+1. Check the [open issues](https://github.com/SStudiozz/pc-browser/issues) and existing pull requests.
+2. Open an issue first for a large feature or architectural change so the approach can be discussed.
+3. Fork the repository, create a focused branch, and make the smallest complete change.
+4. Run the relevant checks and open a pull request with a clear summary, testing notes, and screenshots where useful.
+
 ## Before opening an issue
 
 Search existing issues first. Include the app version or commit, Android version, device model, input mode, and clear reproduction steps. For browser or website problems, include the affected URL only when it is safe to share publicly and remove personal data.
