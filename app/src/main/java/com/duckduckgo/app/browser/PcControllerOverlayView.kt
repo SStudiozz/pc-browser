@@ -23,6 +23,8 @@ class PcControllerOverlayView @JvmOverloads constructor(
         val name: String,
         val keyCode: Int,
         val opacity: Float,
+        val profileWidth: Float,
+        val profileHeight: Float,
         val rect: RectF = RectF(),
     )
 
@@ -90,22 +92,26 @@ class PcControllerOverlayView @JvmOverloads constructor(
     private fun position(control: Control): RectF {
         val w = width.toFloat()
         val h = height.toFloat()
+        val designWidth = 1920f
+        val designHeight = 1070f
+        val profileW = (control.profileWidth / designWidth * w).coerceAtLeast(48f * resources.displayMetrics.density)
+        val profileH = (control.profileHeight / designHeight * h).coerceAtLeast(36f * resources.displayMetrics.density)
         fun set(x: Float, y: Float, cw: Float, ch: Float) {
-            control.rect.set(x * w, y * h, (x + cw) * w, (y + ch) * h)
+            control.rect.set(x * w, y * h, (x * w + cw).coerceAtMost(w), (y * h + ch).coerceAtMost(h))
         }
         when (control.name) {
-            "Input" -> set(.07f, .035f, .14f, .075f)
+            "Input" -> set(.07f, .035f, profileW, profileH)
             "T", "F5", "TAB", "ESC", "Ctrl", "Alt" -> {
                 val order = listOf("ESC", "T", "F5", "TAB", "Ctrl", "Alt").indexOf(control.name)
-                set(.07f + (order % 3) * .075f, .12f + (order / 3) * .075f, .067f, .055f)
+                set(.07f + (order % 3) * .075f, .12f + (order / 3) * .075f, profileW, profileH)
             }
-            "PRI" -> set(.76f, .025f, .14f, .13f)
-            "SEC" -> set(.69f, .025f, .06f, .11f)
-            "F3", "Mouse" -> set(.69f + if (control.name == "Mouse") .09f else 0f, .15f, .075f, .055f)
-            "▲" -> set(.12f, .73f, .07f, .075f)
-            "▼" -> set(.12f, .89f, .07f, .075f)
-            "◀" -> set(.04f, .81f, .07f, .075f)
-            "▶" -> set(.20f, .81f, .07f, .075f)
+            "PRI" -> set(.76f, .025f, profileW, profileH)
+            "SEC" -> set(.69f, .025f, profileW, profileH)
+            "F3", "Mouse" -> set(.69f + if (control.name == "Mouse") .09f else 0f, .15f, profileW, profileH)
+            "▲" -> set(.12f, .73f, profileW, profileH)
+            "▼" -> set(.12f, .89f, profileW, profileH)
+            "◀" -> set(.04f, .81f, profileW, profileH)
+            "▶" -> set(.20f, .81f, profileW, profileH)
             "◤", "◥", "◣", "◢" -> {
                 val positions = mapOf(
                     "◤" to (.04f to .72f),
@@ -114,16 +120,16 @@ class PcControllerOverlayView @JvmOverloads constructor(
                     "◢" to (.20f to .90f),
                 )
                 val p = positions[control.name] ?: (.04f to .72f)
-                set(p.first, p.second, .07f, .07f)
+                set(p.first, p.second, profileW, profileH)
             }
-            "■" -> set(.78f, .72f, .12f, .16f)
+            "■" -> set(.78f, .72f, profileW, profileH)
             "1", "E", "M" -> {
                 val order = listOf("1", "E", "M").indexOf(control.name)
-                set(.92f, .70f - order * .10f, .055f, .07f)
+                set(.92f, .70f - order * .10f, profileW, profileH)
             }
             else -> {
                 val order = controls.indexOf(control).coerceAtLeast(0)
-                set(.35f + (order % 4) * .08f, .08f + (order / 4) * .07f, .065f, .05f)
+                set(.35f + (order % 4) * .08f, .08f + (order / 4) * .07f, profileW, profileH)
             }
         }
         return control.rect
@@ -141,6 +147,8 @@ class PcControllerOverlayView @JvmOverloads constructor(
                     name = item.optString("name", "CTRL"),
                     keyCode = item.optJSONArray("keycodes")?.optInt(0, 0) ?: 0,
                     opacity = item.optDouble("opacity", .3).toFloat(),
+                    profileWidth = item.optDouble("width", 72.0).toFloat(),
+                    profileHeight = item.optDouble("height", 40.0).toFloat(),
                 )
             }
         }

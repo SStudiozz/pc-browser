@@ -120,10 +120,11 @@ class DuckDuckGoWebView :
     private var pcLastFingerX = 0f
     private var pcLastFingerY = 0f
     private var pcCursorScale = 0.52f
+    private var pcCursorSpeed = 1.35f
     private var pcPagePointerLocked = false
     private var pagePointerLockStateListener: ((Boolean) -> Unit)? = null
     private val pcTouchSlop = ViewConfiguration.get(context).scaledTouchSlop
-    private val pcHoldDelayMs = 1_000L
+    private val pcHoldDelayMs = 1_100L
     private val pcHoldRunnable = Runnable {
         if (!pcDirectGesture && !pcMoved && pcCursorVisible) {
             pcPointerDown = true
@@ -185,6 +186,8 @@ class DuckDuckGoWebView :
             ?: InputMode.MOUSE
         pcCursorScale = preferences
             .getFloat("cursor_scale", 0.52f)
+        pcCursorSpeed = preferences
+            .getFloat("cursor_speed", 1.35f)
     }
 
     override fun startActionMode(callback: ActionMode.Callback?): ActionMode? =
@@ -428,6 +431,23 @@ class DuckDuckGoWebView :
         return pcCursorScale
     }
 
+    fun setCursorScale(scale: Float) {
+        pcCursorScale = scale.coerceIn(0.35f, 1.8f)
+        context.getSharedPreferences(pcSettingsName, Context.MODE_PRIVATE)
+            .edit()
+            .putFloat("cursor_scale", pcCursorScale)
+            .apply()
+        invalidate()
+    }
+
+    fun setCursorSpeed(speed: Float) {
+        pcCursorSpeed = speed.coerceIn(0.5f, 3.0f)
+        context.getSharedPreferences(pcSettingsName, Context.MODE_PRIVATE)
+            .edit()
+            .putFloat("cursor_speed", pcCursorSpeed)
+            .apply()
+    }
+
     fun cycleInputMode(): InputMode {
         pcInputMode = when (pcInputMode) {
             InputMode.MOUSE -> InputMode.CONTROLLER
@@ -510,6 +530,10 @@ class DuckDuckGoWebView :
         if (isControllerKey(event) && (pcInputMode == InputMode.CONTROLLER || pcInputMode == InputMode.AUTO)) {
             pcControllerActive = true
             pcCursorVisible = false
+            if (keyCode in dpadKeys) {
+                dispatchControllerKeyToPage(keyCode, KeyEvent.ACTION_DOWN)
+                return true
+            }
             controllerFallbackKey(keyCode)?.let { mapped ->
                 val mappedEvent = KeyEvent(
                     event.downTime,
@@ -531,6 +555,10 @@ class DuckDuckGoWebView :
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
         if (isControllerKey(event) && (pcInputMode == InputMode.CONTROLLER || pcInputMode == InputMode.AUTO)) {
+            if (keyCode in dpadKeys) {
+                dispatchControllerKeyToPage(keyCode, KeyEvent.ACTION_UP)
+                return true
+            }
             controllerFallbackKey(keyCode)?.let { mapped ->
                 val mappedEvent = KeyEvent(
                     event.downTime,
@@ -549,6 +577,25 @@ class DuckDuckGoWebView :
         }
         return super.onKeyUp(keyCode, event)
     }
+
+    private fun dispatchControllerKeyToPage(keyCode: Int, action: Int) {
+        val key = when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_UP -> "ArrowUp"
+            KeyEvent.KEYCODE_DPAD_DOWN -> "ArrowDown"
+            KeyEvent.KEYCODE_DPAD_LEFT -> "ArrowLeft"
+            KeyEvent.KEYCODE_DPAD_RIGHT -> "ArrowRight"
+            else -> return
+        }
+        val type = if (action == KeyEvent.ACTION_DOWN) "keydown" else "keyup"
+        evaluateJavascript("document.dispatchEvent(new KeyboardEvent('$type',{key:'$key',code:'$key',keyCode:$keyCode,which:$keyCode,bubbles:true,cancelable:true}))", null)
+    }
+
+    private val dpadKeys = setOf(
+        KeyEvent.KEYCODE_DPAD_UP,
+        KeyEvent.KEYCODE_DPAD_DOWN,
+        KeyEvent.KEYCODE_DPAD_LEFT,
+        KeyEvent.KEYCODE_DPAD_RIGHT,
+    )
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
         if ((event.source and (InputDevice.SOURCE_GAMEPAD or InputDevice.SOURCE_JOYSTICK)) != 0) {
@@ -580,8 +627,8 @@ class DuckDuckGoWebView :
                 if (!pcCursorVisible) return
                 val dx = event.x - pcLastFingerX
                 val dy = event.y - pcLastFingerY
-                pcCursorX = (pcCursorX + dx * 1.35f).coerceIn(0f, width.toFloat())
-                pcCursorY = (pcCursorY + dy * 1.35f).coerceIn(0f, height.toFloat())
+                pcCursorX = (pcCursorX + dx * pcCursorSpeed).coerceIn(0f, width.toFloat())
+                pcCursorY = (pcCursorY + dy * pcCursorSpeed).coerceIn(0f, height.toFloat())
                 pcLastFingerX = event.x
                 pcLastFingerY = event.y
                 pcCursorVisible = true
@@ -603,6 +650,11 @@ class DuckDuckGoWebView :
         // Advertise the synthesized stream as a mouse rather than a second touchscreen stream.
         // This makes WebView dispatch click/drag semantics instead of touch/pull semantics.
         event.source = InputDevice.SOURCE_MOUSE
+        event.buttonState = if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            0
+        } else {
+            MotionEvent.BUTTON_PRIMARY
+        }
         super.onTouchEvent(event)
         event.recycle()
     }

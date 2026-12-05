@@ -189,6 +189,7 @@ import com.duckduckgo.app.browser.print.CachedPdfPrintDocumentAdapter
 import com.duckduckgo.app.browser.print.PrintDocumentAdapterFactory
 import com.duckduckgo.app.browser.print.PrintInjector
 import com.duckduckgo.app.browser.performance.PerformanceRecorder
+import com.duckduckgo.app.browser.performance.PerformanceHistoryStore
 import com.duckduckgo.app.browser.performance.OverallPerformanceResult
 import com.duckduckgo.app.browser.progressbar.MainFrameCommitNavigationClient
 import com.duckduckgo.app.browser.session.WebViewSessionStorage
@@ -880,6 +881,7 @@ class BrowserTabFragment :
     private var webView: DuckDuckGoWebView? = null
     private var performanceRecorder: PerformanceRecorder? = null
     private var latestPerformanceResult: OverallPerformanceResult? = null
+    private val performanceHistoryStore by lazy { PerformanceHistoryStore(requireContext().applicationContext) }
     private var isWebViewGestureInProgress = false
     private var lastTouchX: Float = 0f
     private var lastTouchY: Float = 0f
@@ -4510,7 +4512,9 @@ class BrowserTabFragment :
     }
 
     private fun screenUnlock() {
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        // P.C. Browser is a desktop-oriented landscape application. Upstream web content may
+        // request an orientation unlock, but must not be allowed to restore portrait mode.
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
     }
 
     private fun uiLockChanged(locked: Boolean) {
@@ -4883,6 +4887,7 @@ class BrowserTabFragment :
     private fun stopPerformanceRecording() {
         performanceRecorder?.stop { result ->
             latestPerformanceResult = result
+            performanceHistoryStore.save(result)
             view?.post {
                 binding.rootView.makeSnackbarWithNoBottomInset(
                     "Performance score: ${result.overallScore ?: "N/A"} (${result.grade?.name ?: "unsupported"})",

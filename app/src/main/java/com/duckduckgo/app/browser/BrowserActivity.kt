@@ -22,6 +22,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.Intent.EXTRA_TEXT
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Handler
@@ -453,6 +454,7 @@ open class BrowserActivity : DuckDuckGoActivity() {
     @SuppressLint("MissingSuperCall")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.injectDependencies()
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
 
         val savedMode = savedInstanceState?.getString(KEY_SAVED_BROWSER_MODE)
         val modeChangedSinceSave = savedMode != null && savedMode != currentBrowserMode.name
@@ -789,6 +791,7 @@ open class BrowserActivity : DuckDuckGoActivity() {
 
     override fun onResume() {
         super.onResume()
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         if (pcImmersiveRequested) applyPcImmersiveMode()
         ensurePcToolbarVisible()
         newTabTransitionCoordinator.onBrowserResumed()
@@ -806,6 +809,7 @@ open class BrowserActivity : DuckDuckGoActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             if (pcImmersiveRequested) applyPcImmersiveMode()
             ensurePcToolbarVisible()
         }
@@ -822,8 +826,13 @@ open class BrowserActivity : DuckDuckGoActivity() {
                 View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             )
+        window.decorView.postDelayed({
+            if (!isFinishing && pcImmersiveRequested) {
+                WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.systemBars())
+            }
+        }, 250L)
     }
 
     private fun ensurePcToolbarVisible() {
