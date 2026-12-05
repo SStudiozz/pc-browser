@@ -2304,6 +2304,9 @@ open class BrowserActivity : DuckDuckGoActivity() {
             binding.topMockupToolbar.pcInputMode.contentDescription = "Input mode: ${mode.name.lowercase()}"
             showSnackbar("Input mode: ${mode.name.lowercase()}")
         }
+        binding.topMockupToolbar.pcInspector.setOnClickListener {
+            selectedBrowserTab()?.showPerformanceInspector()
+        }
         selectedBrowserTab()?.currentInputMode()?.let { mode ->
             binding.topMockupToolbar.pcInputMode.text = inputModeLabel(mode)
             binding.topMockupToolbar.pcInputMode.contentDescription = "Input mode: ${mode.name.lowercase()}"

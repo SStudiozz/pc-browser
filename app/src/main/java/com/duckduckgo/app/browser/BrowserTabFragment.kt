@@ -17,6 +17,7 @@
 package com.duckduckgo.app.browser
 
 import android.Manifest
+import android.app.AlertDialog
 import android.animation.LayoutTransition
 import android.annotation.SuppressLint
 import android.app.Activity.RESULT_OK
@@ -187,6 +188,8 @@ import com.duckduckgo.app.browser.pdf.PdfPreviewGenerator
 import com.duckduckgo.app.browser.print.CachedPdfPrintDocumentAdapter
 import com.duckduckgo.app.browser.print.PrintDocumentAdapterFactory
 import com.duckduckgo.app.browser.print.PrintInjector
+import com.duckduckgo.app.browser.performance.PerformanceRecorder
+import com.duckduckgo.app.browser.performance.OverallPerformanceResult
 import com.duckduckgo.app.browser.progressbar.MainFrameCommitNavigationClient
 import com.duckduckgo.app.browser.session.WebViewSessionStorage
 import com.duckduckgo.app.browser.shortcut.ShortcutBuilder
@@ -875,6 +878,8 @@ class BrowserTabFragment :
     }
 
     private var webView: DuckDuckGoWebView? = null
+    private var performanceRecorder: PerformanceRecorder? = null
+    private var latestPerformanceResult: OverallPerformanceResult? = null
     private var isWebViewGestureInProgress = false
     private var lastTouchX: Float = 0f
     private var lastTouchY: Float = 0f
@@ -4850,6 +4855,63 @@ class BrowserTabFragment :
     fun currentInputMode(): DuckDuckGoWebView.InputMode =
         webView?.currentInputMode() ?: DuckDuckGoWebView.InputMode.MOUSE
 
+    fun showPerformanceInspector() {
+        val activeRecorder = performanceRecorder
+        val builder = AlertDialog.Builder(requireContext())
+            .setTitle(if (activeRecorder?.isRecording() == true) "Performance Inspector — recording" else "Performance Inspector")
+            .setMessage(performanceInspectorMessage())
+            .setNegativeButton("Close", null)
+
+        if (activeRecorder?.isRecording() == true) {
+            builder.setPositiveButton("Stop") { _, _ -> stopPerformanceRecording() }
+        } else {
+            builder.setPositiveButton("Record") { _, _ -> startPerformanceRecording() }
+            latestPerformanceResult?.let {
+                builder.setNeutralButton("Export JSON") { _, _ -> exportPerformanceResult(it) }
+            }
+        }
+        builder.show()
+    }
+
+    private fun startPerformanceRecording() {
+        val target = webView ?: return
+        performanceRecorder?.cancel()
+        performanceRecorder = PerformanceRecorder(requireContext(), target).also { it.start() }
+        binding.rootView.makeSnackbarWithNoBottomInset("Performance recording started", Snackbar.LENGTH_SHORT).show()
+    }
+
+    private fun stopPerformanceRecording() {
+        performanceRecorder?.stop { result ->
+            latestPerformanceResult = result
+            view?.post {
+                binding.rootView.makeSnackbarWithNoBottomInset(
+                    "Performance score: ${result.overallScore ?: "N/A"} (${result.grade?.name ?: "unsupported"})",
+                    Snackbar.LENGTH_LONG,
+                ).show()
+            }
+        }
+    }
+
+    private fun performanceInspectorMessage(): String {
+        performanceRecorder?.latestResult()?.let { latestPerformanceResult = it }
+        val result = latestPerformanceResult ?: return "Record the active page to measure frame timing, long tasks, memory, WebGL draw calls, and resource timing."
+        val metrics = result.metricScores.joinToString("\n") { metric ->
+            "${metric.label}: ${metric.score?.toString() ?: "N/A"} (${metric.source.name.lowercase()})"
+        }
+        return "Overall: ${result.overallScore ?: "N/A"}/100\n" +
+            "Grade: ${result.grade?.name ?: "unsupported"}\n" +
+            "Confidence: ${result.confidencePercent}%\n\n$metrics\n\n" +
+            result.limitations.joinToString("\n") { "• $it" }
+    }
+
+    private fun exportPerformanceResult(result: OverallPerformanceResult) {
+        val directory = requireContext().getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: requireContext().filesDir
+        directory.mkdirs()
+        val file = File(directory, "pc-browser-performance-${result.recordingId}.json")
+        file.writeText(result.toJson())
+        binding.rootView.makeSnackbarWithNoBottomInset("JSON saved: ${file.name}", Snackbar.LENGTH_LONG).show()
+    }
+
     private fun updateControllerOverlay(
         mode: DuckDuckGoWebView.InputMode = currentInputMode(),
         pagePointerLocked: Boolean = false,
@@ -5474,6 +5536,8 @@ class BrowserTabFragment :
 
     private fun destroyWebView() {
         if (::webViewContainer.isInitialized) webViewContainer.removeAllViews()
+        performanceRecorder?.cancel()
+        performanceRecorder = null
         webView?.let {
             it.removeSystemAutofillCallback()
             it.destroy()

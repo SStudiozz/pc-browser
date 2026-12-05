@@ -144,6 +144,15 @@
         android:text="M"
         android:textColor="#d7e3f4"
         android:textSize="10sp" />
+    <TextView
+        android:id="@+id/pcInspector"
+        android:layout_width="28dp"
+        android:layout_height="match_parent"
+        android:contentDescription="Performance Inspector"
+        android:gravity="center"
+        android:text="FPS"
+        android:textColor="#d7e3f4"
+        android:textSize="8sp" />
     <FrameLayout
         android:id="@+id/browserMenu"
         android:layout_width="24dp"
