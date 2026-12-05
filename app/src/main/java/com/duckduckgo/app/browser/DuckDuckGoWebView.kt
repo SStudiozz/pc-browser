@@ -650,11 +650,6 @@ class DuckDuckGoWebView :
         // Advertise the synthesized stream as a mouse rather than a second touchscreen stream.
         // This makes WebView dispatch click/drag semantics instead of touch/pull semantics.
         event.source = InputDevice.SOURCE_MOUSE
-        event.setButtonState(if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-            0
-        } else {
-            MotionEvent.BUTTON_PRIMARY
-        })
         super.onTouchEvent(event)
         event.recycle()
     }
