@@ -269,7 +269,13 @@ object OverallPerformanceScorer {
             metric("cpu", "CPU workload and execution delay", r.cpuUsagePercent, weight = 0.12, unit = "%") {
                 (100.0 - it).coerceIn(SCORE_MIN, SCORE_MAX)
             },
-            metric("memory", "Memory consumption and growth", r.memoryGrowthBytes, weight = 0.10, unit = "bytes") {
+            metric(
+                "memory",
+                "Memory consumption and growth",
+                MetricEvidence(r.memoryGrowthBytes.value?.toDouble(), r.memoryGrowthBytes.source, r.memoryGrowthBytes.confidence, r.memoryGrowthBytes.note),
+                weight = 0.10,
+                unit = "bytes",
+            ) {
                 val average = r.memoryAverageBytes.value?.toDouble()
                 if (average == null || average <= 0) null else (100.0 - (it / average * 100.0)).coerceIn(SCORE_MIN, SCORE_MAX)
             },

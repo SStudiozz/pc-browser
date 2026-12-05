@@ -126,9 +126,8 @@ class PerformanceRecorder(
         val totalFrames = samples.sumOf { it.frameCount }.takeIf { it > 0 }
         val fps = averageFrameTime?.let { 1_000.0 / it }
         val networkRelevant = totalResourceCount > 0
-        val evidence = { source: MetricSource, confidence: Double, note: String? = null ->
+        fun evidence(source: MetricSource, confidence: Double, note: String? = null): (Double?) -> MetricEvidence<Double> =
             { value: Double? -> MetricEvidence(value, source, confidence, note) }
-        }
         val recording = PerformanceRecording(
             recordingId = UUID.randomUUID().toString(),
             startedAtEpochMs = startedAtMs,
