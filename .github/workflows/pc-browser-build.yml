@@ -54,7 +54,7 @@ jobs:
           find app/build/outputs/apk -type f -name '*internal-debug.apk' -print -exec cp '{}' artifacts/pc-browser-internal-debug.apk \;
           test -s artifacts/pc-browser-internal-debug.apk
 
-      - name: Publish debug APK as a private release asset
+      - name: Publish debug APK as a release asset
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

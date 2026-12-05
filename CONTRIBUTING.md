@@ -1,57 +1,32 @@
-# Contributing to DuckDuckGo
+# Contributing to P.C. Browser
 
-Thank you for taking the time to contribute to DuckDuckGo! :sparkles:
+Thank you for helping improve P.C. Browser. Contributions should be focused, reproducible, and compatible with the existing Android architecture.
 
-We are pleased to open up the project to you - our community. How can you contribute?
+## Before opening an issue
 
-## Internal contributors
-If you're an internal contributor please read the [contributions.md](.claude/docs/contributions.md) "API Proposals" and "Tech Design" sections. Any change in the `api` should be accompanied by an API Proposal. Any change that is more complex and involves multiple components should be accompanied by a Tech Design.
+Search existing issues first. Include the app version or commit, Android version, device model, input mode, and clear reproduction steps. For browser or website problems, include the affected URL only when it is safe to share publicly and remove personal data.
 
-## Improve translations
-We are introducing support for additional languages and would like your help in improving the translations. Please see [improving translations](TRANSLATIONS.md) for how you can help us.
+Use the issue templates for bug reports and feature discussions. Do not include passwords, session tokens, private browsing history, or performance exports containing sensitive URLs.
 
-## Share feedback
-Contact us at https://duckduckgo.com/feedback if you have feedback, questions or want to chat. You can also use the feedback form embedded within our Mobile App - to do so please navigate to Settings and select "Leave Feedback".
+## Before opening a pull request
 
-## Report an issue
-A great way to contribute to the project is to report an issue when you encounter a problem.
+1. Explain the user-visible problem and the approach taken.
+2. Keep unrelated formatting and refactoring out of the change.
+3. Preserve Android browser security behavior, TLS validation, permissions, cookies, storage, downloads, and privacy protections.
+4. Add or update tests when behavior changes.
+5. Run `git diff --check` and the narrowest relevant Gradle checks available locally.
+6. Describe any checks that could not run because an Android SDK, emulator, or device was unavailable.
 
-We want our app to be as stable as possible thus your bug reports are immensely valuable. When reporting bug, please follow the bug template.
+The public GitHub Actions workflow builds the internal debug APK from the `pc-browser` branch. A successful build is not a substitute for physical-device testing.
 
-If you have encountered a security issue, please reach us through https://hackerone.com/duckduckgo.
+## Performance Inspector changes
 
-## What to expect
+Do not fabricate measurements. Every new metric must identify its provenance: directly measured, browser-reported, native Android-reported, estimated, or unsupported. Hardware GPU utilization, exact VRAM, and physical GPU bandwidth must remain unsupported unless a reliable platform interface is available.
 
-When a new issue is opened, we will label it as:
-* Needs triage: needs a triage from a member of our team
-* under investigation: our team will investigate the issue
+## Code style
 
-After our team has investigated each issue, we will label them as:
-* Will fix: issue will be fixed internally by DuckDuckGo
-* [help wanted](https://github.com/duckduckgo/Android/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22): community contributions are welcome
-* Won't fix: issue will be closed without a fix
+Follow the existing Kotlin, Java, XML, Gradle, and TypeScript conventions. Prefer small, reviewable commits with imperative messages. Update documentation when behavior, build requirements, or user-facing settings change.
 
-## Contribute Code
-We're always open to contributions from the community! There are different approaches depending on how you wish to contribute:
-* **For bug fixes**, please feel free to open an issue to initiate a discussion before submitting any pull requests. If there's already an associated issue created, please add it to the description. Someone from the team will review your issue/change within a few days.
-* Refactoring, product changes and other features won't be considered and therefore the Pull Request will be closed.
-* If you're looking for a bug to work on, see the [Help Wanted](https://github.com/duckduckgo/Android/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) tag for a list of open issues.
+## License
 
-### Style Guide
-
-Refer to our [style guide](STYLEGUIDE.md).
-
-### Commit Messages
-
-See Chris Beams' guide to writing good commit messages https://chris.beams.io/posts/git-commit/
-
-### Why is a build failing?
-
-GitHub Actions is our CI environment, [all builds can be seen here](https://github.com/duckduckgo/Android/actions).
-We use [Spotless](https://github.com/diffplug/spotless) as a code formatter, and every build in GitHub Actions will trigger a check for several rules.
-If your PR is failing because of that, please make sure that you follow our [style guide](STYLEGUIDE.md) and the code is formatted.
-You can also trigger an automatic code formatting of the code by executing:
-
-```
-./gradleW app:spotlessApply
-```
+By contributing, you agree that your contribution is provided under the Apache License 2.0, consistent with the repository license and applicable file-level notices.

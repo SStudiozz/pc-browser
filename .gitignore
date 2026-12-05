@@ -119,7 +119,10 @@ __pycache__/
 .claude/settings.local.json
 /.claude/worktrees/*
 CLAUDE.local.md
-docs/*
 # verify-android proofs are written per change and never committed; the shared steps are.
 /.agents/skills/verify-android/proofs/*.py
 !/.agents/skills/verify-android/proofs/steps.py
+
+# Local APK and report exports
+deliverables/
+reports/
