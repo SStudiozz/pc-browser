@@ -56,6 +56,13 @@
         layout="@layout/include_new_browser_tab"
         android:visibility="gone" />
 
+    <com.duckduckgo.app.browser.PcBrowserHomeView
+        android:id="@+id/pcBrowserHome"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:elevation="3dp"
+        android:visibility="gone" />
+
     <com.duckduckgo.app.browser.webview.SslWarningLayout
         android:id="@+id/sslErrorWarningLayout"
         android:layout_width="match_parent"

@@ -1270,6 +1270,8 @@ class BrowserTabFragment :
         viewModel.registerWebViewListener(webViewClient, webChromeClient)
         configureWebView()
         binding.controllerOverlay.onControlPressed = { keyCode -> dispatchControllerKey(keyCode) }
+        binding.pcBrowserHome.onSettings = { (activity as? BrowserActivity)?.launchSettings() }
+        binding.pcBrowserHome.onInspector = { showPerformanceInspector() }
         updateControllerOverlay()
         configureSwipeRefresh()
         configureSwipeUpNewChat()
@@ -2363,11 +2365,16 @@ class BrowserTabFragment :
         newBrowserTab.newTabContainerLayout.removeAllViews()
         newBrowserTab.browserBackground.setImageDrawable(null)
         newBrowserTab.rebrandBrowserBackground.gone()
-        newBrowserTab.newTabLayout.show()
-        newBrowserTab.newTabRootLayout.show()
+        newBrowserTab.newTabLayout.gone()
+        newBrowserTab.newTabRootLayout.gone()
+        binding.includeNewBrowserTab.gone()
+        binding.autoCompleteSuggestionsList.gone()
+        binding.focusedView.gone()
+        binding.pcBrowserHome.show()
         binding.browserLayout.gone()
         webViewContainer.gone()
-        omnibar.setViewMode(ViewMode.NewTab)
+        // Do not enter upstream NewTab omnibar mode: it owns the gray autocomplete/search
+        // surface and would cover the P.C. Browser home page while typing.
         webView?.stopLoading()
         webView?.onPause()
         webView?.hide()
@@ -2376,13 +2383,14 @@ class BrowserTabFragment :
         maliciousWarningView.gone()
         hidePdf()
 
-        browserNavigationBarIntegration.configureNewTabViewMode()
-        viewLifecycleOwner.lifecycleScope.launch {
-            newAddressBarPickerManager.showChoiceScreen(requireActivity() as DuckDuckGoActivity)
-        }
+        browserNavigationBarIntegration.configureBrowserViewMode()
     }
 
     private fun showBrowser() {
+        binding.pcBrowserHome.gone()
+        binding.includeNewBrowserTab.gone()
+        binding.autoCompleteSuggestionsList.gone()
+        binding.focusedView.gone()
         newBrowserTab.newTabLayout.gone()
         newBrowserTab.newTabRootLayout.gone()
         binding.browserLayout.show()
@@ -4851,6 +4859,14 @@ class BrowserTabFragment :
 
     fun cycleVirtualCursorSize(): Float = webView?.cycleCursorSize() ?: 0.52f
 
+    fun setVirtualCursorScale(scale: Float) { webView?.setCursorScale(scale) }
+
+    fun setVirtualCursorSpeed(speed: Float) { webView?.setCursorSpeed(speed) }
+
+    fun setBrowserResolution(percent: Int) { webView?.setResolution(percent) }
+
+    fun setVirtualCursorImage(uri: Uri) { webView?.setCursorImage(uri) }
+
     fun cycleInputMode(): DuckDuckGoWebView.InputMode =
         (webView?.cycleInputMode() ?: DuckDuckGoWebView.InputMode.MOUSE).also {
             updateControllerOverlay(it)
@@ -4870,11 +4886,31 @@ class BrowserTabFragment :
             builder.setPositiveButton("Stop") { _, _ -> stopPerformanceRecording() }
         } else {
             builder.setPositiveButton("Record") { _, _ -> startPerformanceRecording() }
-            latestPerformanceResult?.let {
-                builder.setNeutralButton("Export JSON") { _, _ -> exportPerformanceResult(it) }
-            }
+            builder.setNeutralButton("History") { _, _ -> showPerformanceHistory() }
         }
         builder.show()
+    }
+
+    private fun showPerformanceHistory() {
+        val entries = performanceHistoryStore.entries()
+        if (entries.isEmpty()) {
+            AlertDialog.Builder(requireContext()).setTitle("Performance history")
+                .setMessage("No completed recordings yet.")
+                .setPositiveButton("Close", null).show()
+            return
+        }
+        val labels = entries.map { entry ->
+            val score = runCatching { JSONObject(entry.json).optString("overallScore", "N/A") }.getOrDefault("N/A")
+            "${entry.recordingId} — $score/100"
+        }.toTypedArray()
+        AlertDialog.Builder(requireContext()).setTitle("Performance history").setItems(labels) { _, which ->
+            val entry = entries[which]
+            AlertDialog.Builder(requireContext()).setTitle(entry.recordingId)
+                .setMessage("Recorded ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(entry.createdAtEpochMs))}")
+                .setNegativeButton("Delete") { _, _ -> performanceHistoryStore.delete(entry.recordingId) }
+                .setPositiveButton("Re-export JSON") { _, _ -> exportPerformanceEntry(entry) }
+                .show()
+        }.setNegativeButton("Close", null).show()
     }
 
     private fun startPerformanceRecording() {
@@ -4915,6 +4951,13 @@ class BrowserTabFragment :
         val file = File(directory, "pc-browser-performance-${result.recordingId}.json")
         file.writeText(result.toJson())
         binding.rootView.makeSnackbarWithNoBottomInset("JSON saved: ${file.name}", Snackbar.LENGTH_LONG).show()
+    }
+
+    private fun exportPerformanceEntry(entry: PerformanceHistoryStore.Entry) {
+        val directory = requireContext().getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: requireContext().filesDir
+        directory.mkdirs()
+        File(directory, "pc-browser-performance-${entry.recordingId}.json").writeText(entry.json)
+        binding.rootView.makeSnackbarWithNoBottomInset("JSON re-exported", Snackbar.LENGTH_LONG).show()
     }
 
     private fun updateControllerOverlay(

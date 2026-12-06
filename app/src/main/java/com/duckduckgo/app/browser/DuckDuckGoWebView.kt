@@ -19,10 +19,13 @@ package com.duckduckgo.app.browser
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Paint
 import android.graphics.Path
 import android.os.Message
 import android.os.SystemClock
+import android.net.Uri
 import android.print.PrintDocumentAdapter
 import android.util.AttributeSet
 import android.util.SparseArray
@@ -121,6 +124,7 @@ class DuckDuckGoWebView :
     private var pcLastFingerY = 0f
     private var pcCursorScale = 0.52f
     private var pcCursorSpeed = 1.35f
+    private var pcCursorBitmap: Bitmap? = null
     private var pcPagePointerLocked = false
     private var pagePointerLockStateListener: ((Boolean) -> Unit)? = null
     private val pcTouchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -186,8 +190,14 @@ class DuckDuckGoWebView :
             ?: InputMode.MOUSE
         pcCursorScale = preferences
             .getFloat("cursor_scale", 0.52f)
+        settings.textZoom = preferences.getInt("resolution_percent", 100)
         pcCursorSpeed = preferences
             .getFloat("cursor_speed", 1.35f)
+        preferences.getString("cursor_image_uri", null)?.let { uri ->
+            pcCursorBitmap = runCatching {
+                context.contentResolver.openInputStream(Uri.parse(uri)).use { BitmapFactory.decodeStream(it) }
+            }.getOrNull()
+        }
     }
 
     override fun startActionMode(callback: ActionMode.Callback?): ActionMode? =
@@ -400,6 +410,11 @@ class DuckDuckGoWebView :
 
         val density = resources.displayMetrics.density
         val s = pcCursorScale * density
+        pcCursorBitmap?.let { bitmap ->
+            val size = 32f * s
+            canvas.drawBitmap(bitmap, null, android.graphics.RectF(pcCursorX, pcCursorY, pcCursorX + size, pcCursorY + size), null)
+            return
+        }
         val pointer = Path().apply {
             moveTo(pcCursorX, pcCursorY)
             lineTo(pcCursorX, pcCursorY + 22f * s)
@@ -446,6 +461,21 @@ class DuckDuckGoWebView :
             .edit()
             .putFloat("cursor_speed", pcCursorSpeed)
             .apply()
+    }
+
+    fun setResolution(percent: Int) {
+        settings.textZoom = percent.coerceIn(70, 140)
+        context.getSharedPreferences(pcSettingsName, Context.MODE_PRIVATE)
+            .edit().putInt("resolution_percent", percent.coerceIn(70, 140)).apply()
+    }
+
+    fun setCursorImage(uri: Uri?) {
+        pcCursorBitmap = uri?.let {
+            runCatching { context.contentResolver.openInputStream(it).use { stream -> BitmapFactory.decodeStream(stream) } }.getOrNull()
+        }
+        context.getSharedPreferences(pcSettingsName, Context.MODE_PRIVATE).edit()
+            .putString("cursor_image_uri", uri?.toString()).apply()
+        invalidate()
     }
 
     fun cycleInputMode(): InputMode {
@@ -639,17 +669,32 @@ class DuckDuckGoWebView :
 
     private fun dispatchVirtualEvent(action: Int, x: Float, y: Float, source: MotionEvent? = null) {
         val now = SystemClock.uptimeMillis()
+        val properties = MotionEvent.PointerProperties().apply {
+            id = 0
+            toolType = MotionEvent.TOOL_TYPE_MOUSE
+        }
+        val coords = MotionEvent.PointerCoords().apply {
+            this.x = x
+            this.y = y
+            pressure = 1f
+            size = 1f
+        }
         val event = MotionEvent.obtain(
             source?.downTime ?: now,
             now,
             action,
-            x,
-            y,
+            1,
+            arrayOf(properties),
+            arrayOf(coords),
             source?.metaState ?: 0,
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) 0 else MotionEvent.BUTTON_PRIMARY,
+            1f,
+            1f,
+            source?.deviceId ?: -1,
+            0,
+            InputDevice.SOURCE_MOUSE,
+            0,
         )
-        // Advertise the synthesized stream as a mouse rather than a second touchscreen stream.
-        // This makes WebView dispatch click/drag semantics instead of touch/pull semantics.
-        event.source = InputDevice.SOURCE_MOUSE
         super.onTouchEvent(event)
         event.recycle()
     }

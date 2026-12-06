@@ -19,6 +19,7 @@
 package com.duckduckgo.app.browser
 
 import android.annotation.SuppressLint
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.Intent.EXTRA_TEXT
@@ -37,6 +38,9 @@ import android.view.View.IMPORTANT_FOR_AUTOFILL_YES
 import android.view.ViewTreeObserver
 import android.view.inputmethod.EditorInfo
 import android.widget.Toast
+import android.widget.LinearLayout
+import android.widget.SeekBar
+import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -188,6 +192,13 @@ private fun BrowserLaunchSource.toDuckChatEntryPoint(): DuckChatEntryPoint? = wh
 @HasMemberInjections
 @InjectWith(ActivityScope::class)
 open class BrowserActivity : DuckDuckGoActivity() {
+
+    private val pcCursorImagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@registerForActivityResult
+        runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        selectedBrowserTab()?.setVirtualCursorImage(uri)
+        showSnackbar("Custom cursor imported")
+    }
 
     @Inject
     lateinit var settingsDataStore: SettingsDataStore
@@ -1445,7 +1456,43 @@ open class BrowserActivity : DuckDuckGoActivity() {
     }
 
     fun launchSettings() {
-        globalActivityStarter.start(this, SettingsScreenNoParams)
+        showPcBrowserSettings()
+    }
+
+    private fun showPcBrowserSettings() {
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 8, 32, 0)
+        }
+        fun addSlider(label: String, min: Int, max: Int, initial: Int, onChange: (Int) -> Unit) {
+            val title = TextView(this).apply { text = "$label: $initial"; setTextColor(0xffe5edf8.toInt()) }
+            val slider = SeekBar(this).apply {
+                this.max = max - min
+                progress = initial - min
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
+                        val actual = value + min
+                        title.text = "$label: $actual"
+                        onChange(actual)
+                    }
+                    override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                    override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+                })
+            }
+            content.addView(title)
+            content.addView(slider)
+        }
+        addSlider("Resolution", 70, 140, 100) { selectedBrowserTab()?.setBrowserResolution(it) }
+        addSlider("Mouse speed", 50, 300, 135) { selectedBrowserTab()?.setVirtualCursorSpeed(it / 100f) }
+        addSlider("Mouse size", 35, 180, 52) { selectedBrowserTab()?.setVirtualCursorScale(it / 100f) }
+        AlertDialog.Builder(this)
+            .setTitle("P.C. Browser settings")
+            .setView(content)
+            .setNeutralButton("Import cursor image") { _, _ ->
+                pcCursorImagePicker.launch(arrayOf("image/png", "image/jpeg", "image/webp"))
+            }
+            .setPositiveButton("Done", null)
+            .show()
     }
 
     fun launchSitePermissionsSettings() {
