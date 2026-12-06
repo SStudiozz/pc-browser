@@ -2367,7 +2367,7 @@ class BrowserTabFragment :
         newBrowserTab.rebrandBrowserBackground.gone()
         newBrowserTab.newTabLayout.gone()
         newBrowserTab.newTabRootLayout.gone()
-        binding.includeNewBrowserTab.gone()
+        binding.includeNewBrowserTab.root.gone()
         binding.autoCompleteSuggestionsList.gone()
         binding.focusedView.gone()
         binding.pcBrowserHome.show()
@@ -2388,7 +2388,7 @@ class BrowserTabFragment :
 
     private fun showBrowser() {
         binding.pcBrowserHome.gone()
-        binding.includeNewBrowserTab.gone()
+        binding.includeNewBrowserTab.root.gone()
         binding.autoCompleteSuggestionsList.gone()
         binding.focusedView.gone()
         newBrowserTab.newTabLayout.gone()
