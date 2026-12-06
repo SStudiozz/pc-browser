@@ -62,6 +62,7 @@ import android.webkit.SslErrorHandler
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient.FileChooserParams
+import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebView.FindListener
@@ -1270,8 +1271,13 @@ class BrowserTabFragment :
         viewModel.registerWebViewListener(webViewClient, webChromeClient)
         configureWebView()
         binding.controllerOverlay.onControlPressed = { keyCode -> dispatchControllerKey(keyCode) }
-        binding.pcBrowserHome.onSettings = { (activity as? BrowserActivity)?.launchSettings() }
-        binding.pcBrowserHome.onInspector = { showPerformanceInspector() }
+        val pcHome = PcBrowserHomeView(requireContext())
+        binding.pcBrowserHome.addView(
+            pcHome,
+            FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT),
+        )
+        pcHome.onSettings = { (activity as? BrowserActivity)?.launchSettings() }
+        pcHome.onInspector = { showPerformanceInspector() }
         updateControllerOverlay()
         configureSwipeRefresh()
         configureSwipeUpNewChat()
@@ -4367,6 +4373,10 @@ class BrowserTabFragment :
 
             it.webViewClient = webViewClient
             it.webChromeClient = webChromeClient
+            // P.C. Browser does not need third-party cookies for desktop browsing. Disabling them
+            // reduces cross-site identifiers and data sent to embedded trackers, while retaining
+            // first-party cookies required for normal sign-in and session behavior.
+            CookieManager.getInstance().setAcceptThirdPartyCookies(it, false)
             it.startPagePointerLockMonitoring { pointerLocked ->
                 if (it.currentInputMode() == DuckDuckGoWebView.InputMode.AUTO) {
                     updateControllerOverlay(it.currentInputMode(), pagePointerLocked = pointerLocked)
