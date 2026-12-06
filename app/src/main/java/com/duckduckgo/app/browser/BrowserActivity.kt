@@ -468,6 +468,10 @@ open class BrowserActivity : DuckDuckGoActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.injectDependencies()
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        window.setFlags(
+            android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN,
+            android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN,
+        )
 
         val savedMode = savedInstanceState?.getString(KEY_SAVED_BROWSER_MODE)
         val modeChangedSinceSave = savedMode != null && savedMode != currentBrowserMode.name
@@ -805,7 +809,8 @@ open class BrowserActivity : DuckDuckGoActivity() {
     override fun onResume() {
         super.onResume()
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        if (pcImmersiveRequested) applyPcImmersiveMode()
+        pcImmersiveRequested = true
+        applyPcImmersiveMode()
         ensurePcToolbarVisible()
         newTabTransitionCoordinator.onBrowserResumed()
         lifecycleScope.launch { newTabTransitionConfig = newTabTransitionConfigProvider.enabledConfig() }
@@ -823,14 +828,15 @@ open class BrowserActivity : DuckDuckGoActivity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-            if (pcImmersiveRequested) applyPcImmersiveMode()
+            pcImmersiveRequested = true
+            applyPcImmersiveMode()
             ensurePcToolbarVisible()
         }
     }
 
     private fun applyPcImmersiveMode() {
         WindowInsetsControllerCompat(window, window.decorView).apply {
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
             hide(WindowInsetsCompat.Type.systemBars())
         }
         window.decorView.systemUiVisibility = (
@@ -842,7 +848,7 @@ open class BrowserActivity : DuckDuckGoActivity() {
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             )
         window.decorView.postDelayed({
-            if (!isFinishing && pcImmersiveRequested) {
+            if (!isFinishing) {
                 WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.systemBars())
             }
         }, 250L)
@@ -855,7 +861,15 @@ open class BrowserActivity : DuckDuckGoActivity() {
         }
         binding.bottomMockupToolbar.appBarLayoutMockup.visibility = View.GONE
         binding.navigationBarMockup.root.visibility = View.GONE
+        selectedBrowserTab()?.getOmnibar()?.omnibarView?.toolbar?.visibility = View.GONE
         hideInheritedOmnibars(binding.root)
+        binding.root.postDelayed({
+            if (!isFinishing) {
+                selectedBrowserTab()?.getOmnibar()?.omnibarView?.toolbar?.visibility = View.GONE
+                hideInheritedOmnibars(binding.root)
+                applyPcImmersiveMode()
+            }
+        }, 180L)
         updateInputModeControl()
     }
 
@@ -1737,6 +1751,9 @@ open class BrowserActivity : DuckDuckGoActivity() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         newTabTransitionCoordinator.cancel()
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        pcImmersiveRequested = true
+        applyPcImmersiveMode()
         if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) {
             viewModel.sendPixelEventForLandscapeOrientation()
         }
@@ -1756,20 +1773,11 @@ open class BrowserActivity : DuckDuckGoActivity() {
     }
 
     override fun toggleFullScreen() {
-        val wasFullScreen = isFullScreen()
-        super.toggleFullScreen()
-        pcImmersiveRequested = wasFullScreen.not()
-        if (!pcImmersiveRequested) {
-            WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
-        } else {
-            applyPcImmersiveMode()
-        }
-
-        ViewCompat.requestApplyInsets(binding.root)
-
-        if (swipingTabsFeature.isEnabled) {
-            viewModel.onFullScreenModeChanged(isFullScreen())
-        }
+        // P.C. Browser is permanently desktop fullscreen; inherited toolbar/menu actions must
+        // not restore Android status/navigation bars or the upstream omnibar.
+        pcImmersiveRequested = true
+        applyPcImmersiveMode()
+        ensurePcToolbarVisible()
     }
 
     companion object {
