@@ -19,7 +19,6 @@
 package com.duckduckgo.app.browser
 
 import android.annotation.SuppressLint
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.Intent.EXTRA_TEXT
@@ -41,6 +40,8 @@ import android.widget.Toast
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Button
+import android.widget.CheckBox
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -199,6 +200,7 @@ open class BrowserActivity : DuckDuckGoActivity() {
         selectedBrowserTab()?.setVirtualCursorImage(uri)
         showSnackbar("Custom cursor imported")
     }
+    private var pcSettingsOverlay: View? = null
 
     @Inject
     lateinit var settingsDataStore: SettingsDataStore
@@ -1460,10 +1462,24 @@ open class BrowserActivity : DuckDuckGoActivity() {
     }
 
     private fun showPcBrowserSettings() {
+        pcSettingsOverlay?.let { return }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(32, 8, 32, 0)
+            setPadding(40, 28, 40, 28)
+            setBackgroundColor(0xff0b1424.toInt())
         }
+        content.addView(TextView(this).apply {
+            text = "P.C. Browser settings"
+            textSize = 26f
+            setTextColor(0xfff8fafc.toInt())
+            setPadding(0, 0, 0, 18)
+        })
+        content.addView(TextView(this).apply {
+            text = "Desktop browsing controls. Changes apply immediately and remain on this device."
+            textSize = 14f
+            setTextColor(0xffb9c9df.toInt())
+            setPadding(0, 0, 0, 18)
+        })
         fun addSlider(label: String, min: Int, max: Int, initial: Int, onChange: (Int) -> Unit) {
             val title = TextView(this).apply { text = "$label: $initial"; setTextColor(0xffe5edf8.toInt()) }
             val slider = SeekBar(this).apply {
@@ -1485,14 +1501,38 @@ open class BrowserActivity : DuckDuckGoActivity() {
         addSlider("Resolution", 70, 140, 100) { selectedBrowserTab()?.setBrowserResolution(it) }
         addSlider("Mouse speed", 50, 300, 135) { selectedBrowserTab()?.setVirtualCursorSpeed(it / 100f) }
         addSlider("Mouse size", 35, 180, 52) { selectedBrowserTab()?.setVirtualCursorScale(it / 100f) }
-        AlertDialog.Builder(this)
-            .setTitle("P.C. Browser settings")
-            .setView(content)
-            .setNeutralButton("Import cursor image") { _, _ ->
-                pcCursorImagePicker.launch(arrayOf("image/png", "image/jpeg", "image/webp"))
-            }
-            .setPositiveButton("Done", null)
-            .show()
+        content.addView(CheckBox(this).apply {
+            text = "Block third-party cookies (recommended)"
+            setTextColor(0xffe5edf8.toInt())
+            isChecked = true
+            setOnCheckedChangeListener { _, enabled -> selectedBrowserTab()?.setThirdPartyCookiesEnabled(enabled) }
+        })
+        content.addView(Button(this).apply {
+            text = "Import custom mouse PNG / JPEG / WebP"
+            setOnClickListener { pcCursorImagePicker.launch(arrayOf("image/png", "image/jpeg", "image/webp")) }
+        })
+        content.addView(Button(this).apply {
+            text = "Performance inspector and recording history"
+            setOnClickListener { selectedBrowserTab()?.showPerformanceInspector() }
+        })
+        content.addView(Button(this).apply {
+            text = "Close settings"
+            setOnClickListener { closePcBrowserSettings() }
+        })
+        binding.root.addView(content, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        pcSettingsOverlay = content
+        binding.topMockupToolbar.appBarLayoutMockup.visibility = View.GONE
+        binding.bottomMockupToolbar.appBarLayoutMockup.visibility = View.GONE
+        binding.navigationBarMockup.root.visibility = View.GONE
+        content.bringToFront()
+        applyPcImmersiveMode()
+    }
+
+    private fun closePcBrowserSettings() {
+        pcSettingsOverlay?.let { binding.root.removeView(it) }
+        pcSettingsOverlay = null
+        ensurePcToolbarVisible()
+        applyPcImmersiveMode()
     }
 
     fun launchSitePermissionsSettings() {

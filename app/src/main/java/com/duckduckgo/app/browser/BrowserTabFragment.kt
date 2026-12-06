@@ -4877,6 +4877,10 @@ class BrowserTabFragment :
 
     fun setVirtualCursorImage(uri: Uri) { webView?.setCursorImage(uri) }
 
+    fun setThirdPartyCookiesEnabled(enabled: Boolean) {
+        webView?.let { CookieManager.getInstance().setAcceptThirdPartyCookies(it, enabled) }
+    }
+
     fun cycleInputMode(): DuckDuckGoWebView.InputMode =
         (webView?.cycleInputMode() ?: DuckDuckGoWebView.InputMode.MOUSE).also {
             updateControllerOverlay(it)

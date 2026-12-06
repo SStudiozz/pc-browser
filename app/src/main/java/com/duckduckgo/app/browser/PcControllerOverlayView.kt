@@ -94,8 +94,10 @@ class PcControllerOverlayView @JvmOverloads constructor(
         val h = height.toFloat()
         val designWidth = 1920f
         val designHeight = 1070f
-        val profileW = (control.profileWidth / designWidth * w).coerceAtLeast(48f * resources.displayMetrics.density)
-        val profileH = (control.profileHeight / designHeight * h).coerceAtLeast(36f * resources.displayMetrics.density)
+        val profileW = (control.profileWidth / designWidth * w)
+            .coerceIn(72f * resources.displayMetrics.density, w * .16f)
+        val profileH = (control.profileHeight / designHeight * h)
+            .coerceIn(58f * resources.displayMetrics.density, h * .18f)
         fun set(x: Float, y: Float, cw: Float, ch: Float) {
             control.rect.set(x * w, y * h, (x * w + cw).coerceAtMost(w), (y * h + ch).coerceAtMost(h))
         }
@@ -143,6 +145,9 @@ class PcControllerOverlayView @JvmOverloads constructor(
             for (i in 0 until list.length()) {
                 val item = list.optJSONObject(i) ?: continue
                 if (!item.optBoolean("displayInGame", true)) continue
+                // Keep the overlay readable and gamepad-like. The remaining controls are still
+                // taken from the supplied profile, including their key codes and dimensions.
+                if (item.optString("name") !in setOf("Input", "PRI", "SEC", "Mouse", "F3", "T", "F5", "TAB", "▲", "▼", "▶", "■", "ESC", "◀")) continue
                 result += Control(
                     name = item.optString("name", "CTRL"),
                     keyCode = item.optJSONArray("keycodes")?.optInt(0, 0) ?: 0,

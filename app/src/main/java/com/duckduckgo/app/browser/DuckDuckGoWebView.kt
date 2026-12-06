@@ -561,7 +561,8 @@ class DuckDuckGoWebView :
             pcControllerActive = true
             pcCursorVisible = false
             if (keyCode in dpadKeys) {
-                dispatchControllerKeyToPage(keyCode, KeyEvent.ACTION_DOWN)
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) adjustPageZoom(-10)
+                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) adjustPageZoom(10)
                 return true
             }
             controllerFallbackKey(keyCode)?.let { mapped ->
@@ -586,7 +587,6 @@ class DuckDuckGoWebView :
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
         if (isControllerKey(event) && (pcInputMode == InputMode.CONTROLLER || pcInputMode == InputMode.AUTO)) {
             if (keyCode in dpadKeys) {
-                dispatchControllerKeyToPage(keyCode, KeyEvent.ACTION_UP)
                 return true
             }
             controllerFallbackKey(keyCode)?.let { mapped ->
@@ -626,6 +626,11 @@ class DuckDuckGoWebView :
         KeyEvent.KEYCODE_DPAD_LEFT,
         KeyEvent.KEYCODE_DPAD_RIGHT,
     )
+
+    private fun adjustPageZoom(delta: Int) {
+        settings.textZoom = (settings.textZoom + delta).coerceIn(70, 180)
+        invalidate()
+    }
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
         if ((event.source and (InputDevice.SOURCE_GAMEPAD or InputDevice.SOURCE_JOYSTICK)) != 0) {
