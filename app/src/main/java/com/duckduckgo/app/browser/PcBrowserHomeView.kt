@@ -4,13 +4,17 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.util.AttributeSet
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 
 /** Branded, deliberately small desktop start surface. Search remains in the compact toolbar. */
-class PcBrowserHomeView(context: Context) : LinearLayout(context) {
+class PcBrowserHomeView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+) : LinearLayout(context, attrs) {
     var onSettings: (() -> Unit)? = null
     var onInspector: (() -> Unit)? = null
 
