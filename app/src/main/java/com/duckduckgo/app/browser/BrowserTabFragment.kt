@@ -1287,6 +1287,8 @@ class BrowserTabFragment :
 
         configureNavigationBar()
         configureOmnibar()
+        // P.C. Browser owns the only visible address/search surface.
+        omnibar.suppressForPcBrowser()
         configureBrowserTabKeyboardListener()
 
         disableViewStateSaving()
@@ -2376,6 +2378,7 @@ class BrowserTabFragment :
         binding.includeNewBrowserTab.root.gone()
         binding.autoCompleteSuggestionsList.gone()
         binding.focusedView.gone()
+        omnibar.suppressForPcBrowser()
         binding.pcBrowserHome.show()
         binding.browserLayout.gone()
         webViewContainer.gone()
@@ -2397,6 +2400,7 @@ class BrowserTabFragment :
         binding.includeNewBrowserTab.root.gone()
         binding.autoCompleteSuggestionsList.gone()
         binding.focusedView.gone()
+        omnibar.suppressForPcBrowser()
         newBrowserTab.newTabLayout.gone()
         newBrowserTab.newTabRootLayout.gone()
         binding.browserLayout.show()

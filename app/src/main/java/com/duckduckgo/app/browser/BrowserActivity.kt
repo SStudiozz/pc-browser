@@ -61,7 +61,6 @@ import androidx.lifecycle.Lifecycle.State.STARTED
 import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.viewpager2.widget.MarginPageTransformer
 import androidx.viewpager2.widget.ViewPager2
 import androidx.webkit.ServiceWorkerClientCompat
 import androidx.webkit.ServiceWorkerControllerCompat
@@ -1947,14 +1946,16 @@ open class BrowserActivity : DuckDuckGoActivity() {
                 )
 
                 tabPager.adapter = tabPagerAdapter
+                // Keep the active tab and its immediate neighbors warm. This reduces blank
+                // frames when switching tabs without changing WebView rendering quality.
+                tabPager.offscreenPageLimit = 1
+                tabPager.post {
+                    (tabPager.getChildAt(0) as? androidx.recyclerview.widget.RecyclerView)?.let { recycler ->
+                        recycler.setItemViewCacheSize(2)
+                        recycler.itemAnimator = null
+                    }
+                }
                 tabPager.registerOnPageChangeCallback(onTabPageChangeListener)
-                tabPager.setPageTransformer(
-                    MarginPageTransformer(
-                        resources.getDimension(com.duckduckgo.mobile.android.R.dimen.keyline_1)
-                            .toPx()
-                            .toInt(),
-                    ),
-                )
 
                 configureViewPagerForSystemAutofill(tabPager)
 
